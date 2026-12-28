@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 7 (AI Safety Assistant & Controlled Automation Engine — Modules 8 & 9)
+- Provider-independent LLM abstraction (`BaseLlmProvider`), deterministic `[MOCK]` adapter (`MockLlmProvider`) with fault injection, and optional `OpenAICompatibleLlmProvider` (`httpx`, active only when `LLM_API_KEY` + `LLM_API_BASE_URL` are set).
+- Zero-latency EN / HI / PA deterministic crisis detector (`crisis_detector.py`), prompt-injection / covert-tracking guard, and PII minimizer (masks emails & phone numbers before outbound LLM calls).
+- **SOS independence:** crisis fast-path executes before any LLM call and immediately surfaces `112` + `SOS` actions even when the LLM fails or times out; verified by integration test proving `POST /incidents/sos` succeeds while LLM is broken.
+- Controlled Automation Engine (`AutomationRule`, `AutomationExecution` append-only audit log) requiring explicit `consent_granted` for sensitive actions (`notify_contacts`, `send_email`, `send_push`).
+- Migration `0003_assistant_and_automation.py` adding `assistant_conversations`, `assistant_messages`, `automation_rules`, `automation_executions`.
+- Frontend `AssistantPage` (EN/हिन्दी/ਪੰਜਾਬੀ switcher, persistent emergency strip, crisis cards, `[MOCK]` labeling) and `AutomationPanel` (consent toggle, test trigger, audit log viewer).
+- EN/HI/PA crisis evaluation suite (`test_crisis_eval.py`) & integration tests (`test_assistant_api.py`): **118/118 backend tests passing**.
+
 ### Added - Phase 6 (Journey Guardian & Safety Timer — Modules 5 & 6)
 - Added SQLAlchemy models (`Journey`, `JourneyParticipant`, `JourneyCheckin`, `SafetyTimer`, `SafetyTimerContact`) and Alembic migration `0002_journey_and_timers.py`.
 - Implemented `GuardianService` enforcing explicit state machines, **prompt-first grace states** (`awaiting_checkin_response` / `expired_grace`) treating missed check-ins as warning signals rather than proof of emergency, and **single-shot idempotent escalation** (`escalated_at` guard).

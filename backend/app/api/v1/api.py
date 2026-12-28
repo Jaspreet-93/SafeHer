@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.routes import (
+    assistant,
     auth,
     community,
     consent,
@@ -28,3 +29,5 @@ api_router.include_router(community.router)
 api_router.include_router(guardian.journeys_router)
 api_router.include_router(guardian.timers_router)
 api_router.include_router(guardian.guardian_admin_router)
+api_router.include_router(assistant.assistant_router)
+api_router.include_router(assistant.automations_router)

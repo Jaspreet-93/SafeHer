@@ -96,6 +96,12 @@ class Settings(BaseSettings):
     ENABLE_GUARDIAN_SCHEDULER: bool = False
     GUARDIAN_POLL_INTERVAL_SECONDS: int = 30
 
+    # LLM Safety Assistant (optional; uses [MOCK] when absent)
+    LLM_API_KEY: str | None = None
+    LLM_API_BASE_URL: str | None = None
+    LLM_MODEL: str = "gpt-4o-mini"
+    LLM_TIMEOUT_SECONDS: float = 8.0
+
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
         if self.APP_ENV.lower() == "production":

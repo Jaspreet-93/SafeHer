@@ -1,12 +1,12 @@
 import React from 'react';
-import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck, Route } from 'lucide-react';
+import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck, Route, Bot } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface AppHeaderProps {
   environment?: string;
   isMock?: boolean;
-  currentView: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian';
-  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian') => void;
+  currentView: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant';
+  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant') => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -85,6 +85,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           >
             <MapPin className="w-4 h-4" />
             <span className="hidden sm:inline">Safe Places</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('assistant')}
+            className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              currentView === 'assistant'
+                ? 'bg-indigo-50 text-indigo-700'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <Bot className="w-4 h-4" />
+            <span className="hidden sm:inline">Assistant</span>
           </button>
 
           <button

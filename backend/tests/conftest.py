@@ -15,6 +15,12 @@ from app.core.database import Base, get_db
 from app.main import app
 
 # Import all models to ensure registered in Base.metadata
+from app.models.assistant import (  # noqa: F401
+    AssistantConversation,
+    AssistantMessage,
+    AutomationExecution,
+    AutomationRule,
+)
 from app.models.community import (  # noqa: F401
     CommunityReport,
     ReportAbuseFlag,
