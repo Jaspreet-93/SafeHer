@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed - Phase 1 (Project Foundation & Hardening)
+- Aligned `backend/requirements.txt` with real runtime imports (`argon2-cffi`, `aiosqlite`, `email-validator`).
+- Added fail-fast production startup validation in `Settings` rejecting default `SECRET_KEY`, default `WEBHOOK_SECRET`, and `DEBUG=true`.
+- Added `FRONTEND_BASE_URL` setting and replaced hardcoded `http://localhost:5173` links in `IncidentService`; appended live `/track` URL inside SOS SMS payloads.
+- Replaced static `GET /api/v1/ready` response with real `SELECT 1` database check and honest Redis ping (returns HTTP `503` when degraded).
+- Added baseline `Referrer-Policy` header and production-only `Strict-Transport-Security` header in `main.py`.
+- Fixed status-honesty violations: `MockSmsProvider`, `MockEmailProvider`, and `NotificationRouter` email fallback now report `sent` (never fake `delivered` without confirmed provider webhook).
+- Hardened `POST /api/v1/places/seed` with `require_role("admin")`.
+- Converted `GET /api/v1/community/moderation/{id}/reporter` to `POST` with JSON body so audit reasons never leak into URL query logs.
+- Added Alembic configuration (`backend/alembic.ini`, `backend/migrations/env.py`, `script.py.mako`, and `0001_initial_baseline.py` enabling PostGIS on PostgreSQL).
+- Centralized frontend API base URL in `frontend/src/config/api.ts` (`VITE_API_BASE_URL`) across all pages, hooks, and components, and escaped HTML + sanitized `tel:` links in `SafePlacesMap.tsx` popups.
+- Added generated Vite/TypeScript build artifacts to `.gitignore`.
+
+### Added - Phase 0 (Repository Audit & Architecture Baseline)
+- Added root-level baseline docs: `PROJECT_AUDIT.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_DESIGN.md`, `SECURITY_AND_PRIVACY.md`, `IMPLEMENTATION_ROADMAP.md`, and `TESTING_STRATEGY.md`.
+
 ### Added - Phase 6 (Community Safety Network & Moderation — Module 8)
 - `CommunityReport`, `ReportModerationAction` (append-only audit log), and `ReportAbuseFlag` (unique per user/report) SQLAlchemy models.
 - Privacy-by-design coordinate fuzzing (`compute_display_coordinates`): sensitive categories (`harassment`) are deterministically displaced 200–320 m so public endpoints never reveal exact locations and repeated reads cannot be triangulated.

@@ -50,10 +50,18 @@ async def test_security_and_correlation_headers(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_production_rejects_default_secrets() -> None:
-    from app.core.config import Settings
+    from app.core.config import _DEV_SECRET_KEY, _DEV_WEBHOOK_SECRET, Settings
 
     with pytest.raises(ValueError, match="SECRET_KEY"):
-        Settings(APP_ENV="production", DEBUG=False)
+        Settings(APP_ENV="production", DEBUG=False, SECRET_KEY=_DEV_SECRET_KEY)
+
+    with pytest.raises(ValueError, match="WEBHOOK_SECRET"):
+        Settings(
+            APP_ENV="production",
+            DEBUG=False,
+            SECRET_KEY="a-real-production-secret-key-at-least-32-chars",
+            WEBHOOK_SECRET=_DEV_WEBHOOK_SECRET,
+        )
 
 
 @pytest.mark.asyncio
