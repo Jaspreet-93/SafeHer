@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 6 (Community Safety Network & Moderation — Module 8)
+- `CommunityReport`, `ReportModerationAction` (append-only audit log), and `ReportAbuseFlag` (unique per user/report) SQLAlchemy models.
+- Privacy-by-design coordinate fuzzing (`compute_display_coordinates`): sensitive categories (`harassment`) are deterministically displaced 200–320 m so public endpoints never reveal exact locations and repeated reads cannot be triangulated.
+- Strict public response DTOs omitting `reporter_id`, email, and internal metadata; unverified/rejected reports return 404 publicly.
+- Explicit moderation state machine: `submitted -> under_review -> (verified | rejected) -> resolved` (with appeal `rejected -> under_review`).
+- Anti-abuse controls: per-user sliding-window submission limit (5 reports/hour, HTTP 429), nearby duplicate detection (same category within 100 m / 24 h), and single-vote-per-user abuse flagging prioritizing the moderation queue.
+- RBAC-protected moderation endpoints (`coordinator`, `admin`) including audited reporter-identity reveal (`GET /api/v1/community/moderation/{id}/reporter`) persisting an append-only `view_reporter` audit record.
+- Frontend UI: `CommunityPage` (public verified/resolved feed with "Community Report — User Submitted" and "Approximate area (privacy)" labels), `ReportModal` (pseudonymous default ON), `ModerationQueuePage`, and header navigation (`Community`, plus role-gated `Moderation`).
+- Unit and integration test suites (`test_community_service.py`, `test_community_api.py`): 22 new tests, **78/78 backend tests passing**.
+
 ### Added - Phase 5 (Route Safety & Live Location Tracking)
 - `LocationUpdate` SQLAlchemy model storing time-ordered WGS84 breadcrumb trails per SOS incident with composite `(incident_id, recorded_at)` index and nearest safe place context.
 - Added shareable `share_token` UUID on `EmergencyIncident` (exposed in `IncidentDetailResponse`) for read-only emergency contact tracking links.

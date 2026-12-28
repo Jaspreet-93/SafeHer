@@ -1,12 +1,12 @@
 import React from 'react';
-import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin } from 'lucide-react';
+import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface AppHeaderProps {
   environment?: string;
   isMock?: boolean;
-  currentView: 'home' | 'auth' | 'profile' | 'places';
-  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places') => void;
+  currentView: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation';
+  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation') => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -73,6 +73,34 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <MapPin className="w-4 h-4" />
             <span className="hidden sm:inline">Safe Places</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('community')}
+            className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              currentView === 'community'
+                ? 'bg-amber-50 text-amber-800'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <ShieldAlert className="w-4 h-4" />
+            <span className="hidden sm:inline">Community</span>
+          </button>
+
+          {(user?.role === 'admin' || user?.role === 'coordinator') && (
+            <button
+              type="button"
+              onClick={() => onNavigate('moderation')}
+              className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                currentView === 'moderation'
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              }`}
+            >
+              <ClipboardCheck className="w-4 h-4" />
+              <span className="hidden sm:inline">Moderation</span>
+            </button>
+          )}
 
           {isAuthenticated ? (
             <button

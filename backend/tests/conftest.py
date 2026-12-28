@@ -15,6 +15,11 @@ from app.core.database import Base, get_db
 from app.main import app
 
 # Import all models to ensure registered in Base.metadata
+from app.models.community import (  # noqa: F401
+    CommunityReport,
+    ReportAbuseFlag,
+    ReportModerationAction,
+)
 from app.models.consent import ConsentRecord  # noqa: F401
 from app.models.contact import EmergencyContact  # noqa: F401
 from app.models.incident import EmergencyIncident, EmergencyNotification  # noqa: F401

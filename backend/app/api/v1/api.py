@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.routes import (
     auth,
+    community,
     consent,
     contacts,
     health,
@@ -22,3 +23,4 @@ api_router.include_router(incidents.router)
 api_router.include_router(location.router)
 api_router.include_router(webhooks.router)
 api_router.include_router(places.router)
+api_router.include_router(community.router)

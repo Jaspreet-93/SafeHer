@@ -9,9 +9,11 @@ import { EmergencyAckPage } from './pages/EmergencyAckPage';
 import { ContactVerifyPage } from './pages/ContactVerifyPage';
 import { SafePlacesPage } from './features/places/SafePlacesPage';
 import { TrackingPage } from './features/tracking/TrackingPage';
+import { CommunityPage } from './features/community/CommunityPage';
+import { ModerationQueuePage } from './features/community/ModerationQueuePage';
 
 export const MainContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'track'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'track'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
@@ -43,7 +45,11 @@ export const MainContent: React.FC = () => {
       <AppHeader
         environment="development"
         isMock={true}
-        currentView={currentView === 'ack' || currentView === 'verify' ? 'home' : currentView as 'home' | 'auth' | 'profile' | 'places'}
+        currentView={
+          currentView === 'ack' || currentView === 'verify'
+            ? 'home'
+            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation')
+        }
         onNavigate={(view) => {
           window.history.pushState({}, '', '/');
           setCurrentView(view);
@@ -54,6 +60,8 @@ export const MainContent: React.FC = () => {
         {currentView === 'auth' && <AuthPage onSuccess={() => setCurrentView('home')} />}
         {currentView === 'profile' && <ProfilePage />}
         {currentView === 'places' && <SafePlacesPage />}
+        {currentView === 'community' && <CommunityPage />}
+        {currentView === 'moderation' && <ModerationQueuePage />}
         {currentView === 'ack' && (
           <EmergencyAckPage token={routeToken} onBack={handleNavigateHome} />
         )}
