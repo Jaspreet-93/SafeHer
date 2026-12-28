@@ -92,6 +92,10 @@ class Settings(BaseSettings):
     # Emergency Primary Contact
     EMERGENCY_NUMBER_PRIMARY: str = "112"
 
+    # Opt-in server-side background scheduler for Journey Guardian / Safety Timer
+    ENABLE_GUARDIAN_SCHEDULER: bool = False
+    GUARDIAN_POLL_INTERVAL_SECONDS: int = 30
+
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
         if self.APP_ENV.lower() == "production":

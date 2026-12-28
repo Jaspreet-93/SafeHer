@@ -1,7 +1,8 @@
+import asyncio
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,12 +10,27 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.api import api_router
 from app.core.config import settings
+from app.core.database import AsyncSessionLocal
 from app.core.errors import (
     SafeHerException,
     global_exception_handler,
     safeher_exception_handler,
 )
 from app.core.logging import logger
+from app.services.guardian_service import GuardianService
+
+
+async def _guardian_scheduler_loop() -> None:
+    interval = max(10, settings.GUARDIAN_POLL_INTERVAL_SECONDS)
+    while True:
+        try:
+            async with AsyncSessionLocal() as db:
+                await GuardianService.process_due_events(db)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.error(f"[GUARDIAN SCHEDULER ERROR] {exc}")
+        await asyncio.sleep(interval)
 
 
 @asynccontextmanager
@@ -22,8 +38,18 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     logger.info(
         f"Starting {settings.APP_NAME} backend in [{settings.APP_ENV}] mode (debug={settings.DEBUG})."
     )
-    yield
-    logger.info(f"Shutting down {settings.APP_NAME} backend gracefully.")
+    scheduler_task: asyncio.Task | None = None
+    if settings.ENABLE_GUARDIAN_SCHEDULER:
+        logger.info("Starting server-side Journey Guardian / Safety Timer scheduler loop.")
+        scheduler_task = asyncio.create_task(_guardian_scheduler_loop())
+    try:
+        yield
+    finally:
+        if scheduler_task:
+            scheduler_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await scheduler_task
+        logger.info(f"Shutting down {settings.APP_NAME} backend gracefully.")
 
 
 app = FastAPI(

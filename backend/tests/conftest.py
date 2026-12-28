@@ -22,6 +22,13 @@ from app.models.community import (  # noqa: F401
 )
 from app.models.consent import ConsentRecord  # noqa: F401
 from app.models.contact import EmergencyContact  # noqa: F401
+from app.models.guardian import (  # noqa: F401
+    Journey,
+    JourneyCheckin,
+    JourneyParticipant,
+    SafetyTimer,
+    SafetyTimerContact,
+)
 from app.models.incident import EmergencyIncident, EmergencyNotification  # noqa: F401
 from app.models.location import LocationUpdate  # noqa: F401
 from app.models.place import SafePlace, SafePlaceReview  # noqa: F401

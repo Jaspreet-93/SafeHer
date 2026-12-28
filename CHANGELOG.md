@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 6 (Journey Guardian & Safety Timer — Modules 5 & 6)
+- Added SQLAlchemy models (`Journey`, `JourneyParticipant`, `JourneyCheckin`, `SafetyTimer`, `SafetyTimerContact`) and Alembic migration `0002_journey_and_timers.py`.
+- Implemented `GuardianService` enforcing explicit state machines, **prompt-first grace states** (`awaiting_checkin_response` / `expired_grace`) treating missed check-ins as warning signals rather than proof of emergency, and **single-shot idempotent escalation** (`escalated_at` guard).
+- Enforced strict contact location scoping: only verified contacts with `location_permission` in (`journeys`, `always`) receive last-known GPS coordinates (with timestamp & non-live notice).
+- Added API routes: `/api/v1/journeys/*`, `/api/v1/timers/*`, and `admin`-only `/api/v1/guardian/process-due`, plus opt-in background scheduler loop (`ENABLE_GUARDIAN_SCHEDULER`).
+- Built frontend `GuardianPage`, `JourneyGuardianPanel`, and `SafetyTimerPanel` with server-synced countdowns, `"Are you OK?"` grace prompts, honest dispatch status indicators, and persistent `112` button.
+- Added 31 new tests (`test_guardian_service.py`: 26 state-machine tests; `test_guardian_api.py`: 5 integration/failure/IDOR tests); **111/111 backend tests passing**.
+
 ### Changed - Phase 1 (Project Foundation & Hardening)
 - Aligned `backend/requirements.txt` with real runtime imports (`argon2-cffi`, `aiosqlite`, `email-validator`).
 - Added fail-fast production startup validation in `Settings` rejecting default `SECRET_KEY`, default `WEBHOOK_SECRET`, and `DEBUG=true`.
