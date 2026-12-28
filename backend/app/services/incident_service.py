@@ -357,5 +357,6 @@ class IncidentService:
             resolved_at=incident.resolved_at,
             cancel_reason=incident.cancel_reason,
             resolution_notes=incident.resolution_notes,
+            share_token=incident.share_token,
             notifications=notification_dtos,
         )

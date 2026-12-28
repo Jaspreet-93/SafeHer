@@ -10,6 +10,7 @@ from app.models.user import GUID
 
 if TYPE_CHECKING:
     from app.models.contact import EmergencyContact
+    from app.models.location import LocationUpdate
     from app.models.user import User
 
 
@@ -60,10 +61,16 @@ class EmergencyIncident(Base):
     resolution_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     safe_pin_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # Phase 5: Shareable tracking token for emergency contacts (UUID, non-secret but non-guessable)
+    share_token: Mapped[uuid.UUID] = mapped_column(GUID, default=uuid.uuid4, nullable=False, index=True)
+
     # Relationships
     user: Mapped["User"] = relationship("User")
     notifications: Mapped[list["EmergencyNotification"]] = relationship(
         "EmergencyNotification", back_populates="incident", cascade="all, delete-orphan"
+    )
+    location_updates: Mapped[list["LocationUpdate"]] = relationship(
+        "LocationUpdate", back_populates="incident", cascade="all, delete-orphan"
     )
 
 

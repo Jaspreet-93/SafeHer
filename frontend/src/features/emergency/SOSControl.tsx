@@ -10,10 +10,13 @@ import {
   Navigation,
   Loader2,
   MessageSquare,
+  Copy,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOfflineOutbox } from '../../hooks/useOfflineOutbox';
+import { useLocationTracker } from '../../hooks/useLocationTracker';
 import { DeliveryReceiptsModal, NotificationReceipt } from './DeliveryReceiptsModal';
 
 export const SOSControl: React.FC = () => {
@@ -28,6 +31,29 @@ export const SOSControl: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [offlineNotice, setOfflineNotice] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<NotificationReceipt | null>(null);
+  const [copiedTrackLink, setCopiedTrackLink] = useState(false);
+
+  // Phase 5: Auto-push GPS breadcrumbs while an SOS incident is active
+  const tracker = useLocationTracker(
+    sosState === 'active' ? incidentData?.id ?? null : null,
+    sosState === 'active' ? token : null
+  );
+
+  const trackingUrl =
+    incidentData?.id && incidentData?.share_token
+      ? `${window.location.origin}/track?incident=${incidentData.id}&token=${incidentData.share_token}`
+      : null;
+
+  const handleCopyTrackLink = async () => {
+    if (!trackingUrl) return;
+    try {
+      await navigator.clipboard.writeText(trackingUrl);
+      setCopiedTrackLink(true);
+      setTimeout(() => setCopiedTrackLink(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   // Countdown timer effect
   useEffect(() => {
@@ -329,6 +355,49 @@ export const SOSControl: React.FC = () => {
               <PhoneCall className="w-3.5 h-3.5" />
               <span>Call 112</span>
             </a>
+          </div>
+
+          {/* Live Location Tracking & Share Link (Phase 5) */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-semibold text-slate-800">
+                <Navigation className="w-4 h-4 text-rose-600" />
+                <span>
+                  {tracker.isTracking
+                    ? `Live GPS Tracking Active (${tracker.pingCount} pings)`
+                    : 'Preparing live GPS tracking...'}
+                </span>
+              </div>
+              {tracker.nearestSafePlaceKm != null && (
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                  Safe place {tracker.nearestSafePlaceKm.toFixed(2)} km
+                </span>
+              )}
+            </div>
+            {tracker.error && (
+              <p className="text-[11px] text-rose-600">GPS sync warning: {tracker.error}</p>
+            )}
+            {trackingUrl && (
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleCopyTrackLink}
+                  className="flex-1 py-2 px-3 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>{copiedTrackLink ? 'Link Copied!' : 'Copy Live Track Link'}</span>
+                </button>
+                <a
+                  href={trackingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold flex items-center justify-center gap-1.5"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open</span>
+                </a>
+              </div>
+            )}
           </div>
 
           {/* Delivery Receipts per Contact */}

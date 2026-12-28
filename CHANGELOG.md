@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 5 (Route Safety & Live Location Tracking)
+- `LocationUpdate` SQLAlchemy model storing time-ordered WGS84 breadcrumb trails per SOS incident with composite `(incident_id, recorded_at)` index and nearest safe place context.
+- Added shareable `share_token` UUID on `EmergencyIncident` (exposed in `IncidentDetailResponse`) for read-only emergency contact tracking links.
+- `LocationService` annotating each GPS ping with the nearest verified `SafePlace` via Haversine distance and computing a 0–100 Route Safety Score.
+- Live Location Tracking API:
+  - `POST /api/v1/incidents/{id}/location` (authenticated incident owner pushes GPS pings).
+  - `GET /api/v1/incidents/{id}/location/latest` (latest position via owner JWT or constant-time verified `share_token`).
+  - `GET /api/v1/incidents/{id}/location/trail` (ordered breadcrumb trail, oldest-first).
+  - `GET /api/v1/incidents/{id}/location/safety` (Route Safety Score and closest safe place).
+  - `GET /api/v1/incidents/{id}/location/stream` (Server-Sent Events live feed using `?share_token` auth).
+- Frontend live tracking experience: `useLocationTracker` auto-push hook wired into `SOSControl` with live share link card, `LiveTrackingMap` Leaflet breadcrumb trail + safety HUD, and standalone `TrackingPage` (`/track?incident=...&token=...`) with SSE + polling fallback.
+- Automated unit and integration tests: `test_location_service.py` and `test_location_api.py` (56/56 backend tests passing).
+
+### Added - Phase 4 (Safe Zones & Spatial Intelligence)
+- `SafePlace` and `SafePlaceReview` SQLAlchemy models with WGS84 coordinates, verification metadata, and aggregate community safety score.
+- `PlaceService` implementing bounding-box SQL pre-filtering, exact Haversine distance sorting, anonymous review aggregation, and idempotent seeding of 12 verified facilities across New Delhi, Bengaluru, Mumbai, and Hyderabad.
+- Public discovery API (`GET /api/v1/places/nearby`, `GET /api/v1/places/{id}`), authenticated review submission (`POST /api/v1/places/{id}/reviews`), and hidden idempotent seed endpoint (`POST /api/v1/places/seed`).
+- Interactive Leaflet frontend (`SafePlacesMap`, `SafePlacesPage`) with categorized markers, radius/verified filters, sorted cards, one-tap calling, and Google Maps directions deeplinks.
+- Automated unit and integration tests: `test_places.py` and `test_places_api.py` (41/41 passing at Phase 4 completion).
+
 ### Added - Phase 3 (Real Notification Providers, Multi-Tier Failover & Carrier DLR Webhooks)
 - Indian DLT-compliant SMS adapter (`DLTSmsProvider`) adhering to TRAI regulations with mandatory Sender ID (`SAFEHR`) and pre-registered template validation (`SOS_ALERT`, `CONTACT_VERIFY`).
 - Robust Indian mobile number sanitizer and validator accepting `+91`, `91`, and standard 10-digit formats with prefix sanity checking.

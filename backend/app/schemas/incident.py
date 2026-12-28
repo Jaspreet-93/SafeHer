@@ -54,6 +54,7 @@ class IncidentDetailResponse(BaseModel):
     resolved_at: datetime | None = None
     cancel_reason: str | None = None
     resolution_notes: str | None = None
+    share_token: uuid.UUID | None = None
     notifications: list[NotificationStatusResponse] = []
 
 

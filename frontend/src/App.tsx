@@ -8,25 +8,23 @@ import { ProfilePage } from './pages/ProfilePage';
 import { EmergencyAckPage } from './pages/EmergencyAckPage';
 import { ContactVerifyPage } from './pages/ContactVerifyPage';
 import { SafePlacesPage } from './features/places/SafePlacesPage';
+import { TrackingPage } from './features/tracking/TrackingPage';
 
 export const MainContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'track'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
     const path = window.location.pathname;
     if (path.startsWith('/emergency/ack/')) {
       const token = path.replace('/emergency/ack/', '');
-      if (token) {
-        setRouteToken(token);
-        setCurrentView('ack');
-      }
+      if (token) { setRouteToken(token); setCurrentView('ack'); }
     } else if (path.startsWith('/contact/verify/')) {
       const token = path.replace('/contact/verify/', '');
-      if (token) {
-        setRouteToken(token);
-        setCurrentView('verify');
-      }
+      if (token) { setRouteToken(token); setCurrentView('verify'); }
+    } else if (path === '/track' || window.location.search.includes('incident=')) {
+      // Live tracking share link: /track?incident=<id>&token=<share_token>
+      setCurrentView('track');
     }
   }, []);
 
@@ -34,6 +32,11 @@ export const MainContent: React.FC = () => {
     window.history.pushState({}, '', '/');
     setCurrentView('home');
   };
+
+  // Tracking page is fully standalone (no header/footer — shared with contacts)
+  if (currentView === 'track') {
+    return <TrackingPage />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
