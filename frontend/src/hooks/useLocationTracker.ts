@@ -4,8 +4,8 @@
  * during an active SOS incident. Stops automatically when incidentId is null.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { API_BASE_URL as API_BASE } from '../config/api';
 
-const API_BASE = 'http://localhost:8000/api/v1';
 const DEFAULT_INTERVAL_MS = 5000; // push every 5 seconds
 
 export interface TrackerState {

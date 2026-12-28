@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { API_BASE_URL } from '../config/api';
 import {
   Navigation,
   Users,
@@ -19,7 +20,7 @@ export const HomePage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    fetch('http://localhost:8000/api/v1/health')
+    fetch(`${API_BASE_URL}/health`)
       .then((res) => res.json())
       .then((data: HealthStatus) => {
         setHealth(data);

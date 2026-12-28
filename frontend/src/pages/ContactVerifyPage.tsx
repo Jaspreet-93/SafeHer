@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldCheck, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { API_BASE_URL } from '../config/api';
 
 interface ContactVerifyPageProps {
   token: string;
@@ -15,7 +16,7 @@ export const ContactVerifyPage: React.FC<ContactVerifyPageProps> = ({ token, onB
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/contacts/verify/${token}`, {
+      const res = await fetch(`${API_BASE_URL}/contacts/verify/${token}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ accept }),

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { API_BASE_URL } from '../config/api';
 import {
   User,
   Heart,
@@ -24,7 +25,7 @@ export const ProfilePage: React.FC = () => {
     if (!token) return;
 
     // Fetch user profile
-    fetch('http://localhost:8000/api/v1/users/me', {
+    fetch(`${API_BASE_URL}/users/me`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -39,7 +40,7 @@ export const ProfilePage: React.FC = () => {
       .catch(() => setLoading(false));
 
     // Fetch consent audit history
-    fetch('http://localhost:8000/api/v1/consent/history', {
+    fetch(`${API_BASE_URL}/consent/history`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())
@@ -53,7 +54,7 @@ export const ProfilePage: React.FC = () => {
     e.preventDefault();
     if (!token) return;
 
-    const res = await fetch('http://localhost:8000/api/v1/users/me/profile', {
+    const res = await fetch(`${API_BASE_URL}/users/me/profile`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
@@ -74,7 +75,7 @@ export const ProfilePage: React.FC = () => {
   const handleRevokeAllSessions = async () => {
     if (!token) return;
     if (confirm('This will immediately terminate all active logins across all your devices. Continue?')) {
-      await fetch('http://localhost:8000/api/v1/auth/sessions/revoke-all', {
+      await fetch(`${API_BASE_URL}/auth/sessions/revoke-all`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -89,7 +90,7 @@ export const ProfilePage: React.FC = () => {
         'Are you sure you want to delete your SafeHer account? All active sessions will be terminated and personal data staged for permanent erasure.'
       )
     ) {
-      await fetch('http://localhost:8000/api/v1/users/me', {
+      await fetch(`${API_BASE_URL}/users/me`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

@@ -1,10 +1,13 @@
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.database import get_db
 
 router = APIRouter()
 
@@ -41,11 +44,48 @@ async def get_health() -> HealthResponse:
 
 
 @router.get("/ready", tags=["Health"])
-async def get_ready() -> dict[str, Any]:
-    """Readiness probe endpoint for container orchestrators."""
+async def get_ready(
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """
+    Readiness probe executing real connectivity checks against the database
+    and (when available) Redis. Never reports static success.
+    """
+    db_status = "ok"
+    try:
+        await db.execute(text("SELECT 1"))
+    except Exception as exc:
+        db_status = f"unavailable: {type(exc).__name__}"
+
+    redis_status = "not_configured"
+    if settings.APP_ENV.lower() == "testing":
+        redis_status = "skipped_in_testing"
+    else:
+        try:
+            import redis.asyncio as aioredis  # type: ignore[import-not-found]
+
+            client = aioredis.from_url(settings.REDIS_URL, socket_connect_timeout=1.5)
+            try:
+                pong = await client.ping()
+                redis_status = "ok" if pong else "unavailable"
+            finally:
+                await client.aclose()
+        except ImportError:
+            redis_status = "client_not_installed"
+        except Exception as exc:
+            redis_status = f"unavailable: {type(exc).__name__}"
+
+    is_ready = db_status == "ok" and (
+        redis_status in ("ok", "skipped_in_testing", "client_not_installed")
+        or settings.APP_ENV.lower() != "production"
+    )
+    if not is_ready:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
     return {
-        "status": "ready",
+        "status": "ready" if is_ready else "degraded",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "database": "configured",
-        "redis": "configured",
+        "database": db_status,
+        "redis": redis_status,
     }

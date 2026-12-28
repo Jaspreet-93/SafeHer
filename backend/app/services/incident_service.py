@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import settings
 from app.core.errors import NotFoundException, ValidationException
 from app.core.logging import logger
 from app.models.contact import EmergencyContact
@@ -152,12 +153,14 @@ class IncidentService:
                 continue
 
             ack_token = secrets.token_urlsafe(32)
-            ack_url = f"http://localhost:5173/emergency/ack/{ack_token}"
+            base_url = settings.FRONTEND_BASE_URL.rstrip("/")
+            ack_url = f"{base_url}/emergency/ack/{ack_token}"
+            track_url = f"{base_url}/track?incident={incident.id}&token={incident.share_token}"
             maps_url = f"https://www.google.com/maps/search/?api=1&query={incident.latitude},{incident.longitude}"
 
             sms_body = (
                 f"SAFEHER SOS ALERT: {user_display_name} has triggered an emergency alert! "
-                f"Location: {maps_url} . "
+                f"Location: {maps_url} . Live track: {track_url} . "
                 f"Tap to view and acknowledge: {ack_url} or call 112."
             )
 

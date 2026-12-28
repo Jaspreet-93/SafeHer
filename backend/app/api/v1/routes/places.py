@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.errors import NotFoundException
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_role
 from app.models.user import User
 from app.schemas.place import (
     SafePlaceListResponse,
@@ -127,10 +127,11 @@ async def submit_review(
 
 @router.post("/seed", status_code=status.HTTP_200_OK, include_in_schema=False)
 async def seed_safe_places(
+    _admin: User = Depends(require_role("admin")),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """
-    Admin utility: Seed verified safe places dataset.
+    Admin utility: Seed verified safe places dataset (admin role required).
     Hidden from API schema docs. Idempotent — safe to call multiple times.
     """
     count = await PlaceService.seed_places(db)

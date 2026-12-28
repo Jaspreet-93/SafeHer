@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, Shield, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-
-const API_BASE = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as API_BASE } from '../../config/api';
 
 const CATEGORIES = [
   { value: 'street_lighting', label: 'Street Lighting' },

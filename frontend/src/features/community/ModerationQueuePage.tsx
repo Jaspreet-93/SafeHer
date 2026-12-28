@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Eye, Loader2, Shield, XCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-
-const API_BASE = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as API_BASE } from '../../config/api';
 
 interface ModerationReport {
   id: string;
@@ -87,10 +86,14 @@ export const ModerationQueuePage: React.FC = () => {
     }
     setError(null);
     try {
-      const res = await fetch(
-        `${API_BASE}/community/moderation/${reportId}/reporter?reason=${encodeURIComponent(reason)}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+      const res = await fetch(`${API_BASE}/community/moderation/${reportId}/reporter`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ reason }),
+      });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message || 'Reveal failed.');
       setRevealedInfo((prev) => ({

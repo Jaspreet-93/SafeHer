@@ -1,7 +1,10 @@
 import json
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_SECRET_KEY = "insecure-dev-secret-key-change-in-production-min-32-chars-long"
+_DEV_WEBHOOK_SECRET = "default-insecure-webhook-secret-change-in-prod"
 
 
 class Settings(BaseSettings):
@@ -18,10 +21,11 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     LOG_LEVEL: str = "INFO"
     SECRET_KEY: str = Field(
-        default="insecure-dev-secret-key-change-in-production-min-32-chars-long",
+        default=_DEV_SECRET_KEY,
         min_length=32,
     )
     API_V1_PREFIX: str = "/api/v1"
+    FRONTEND_BASE_URL: str = "http://localhost:5173"
 
     # CORS
     ALLOWED_ORIGINS: list[str] | str = [
@@ -83,10 +87,21 @@ class Settings(BaseSettings):
     VAPID_PRIVATE_KEY: str | None = None
 
     # Webhook Security
-    WEBHOOK_SECRET: str = "default-insecure-webhook-secret-change-in-prod"
+    WEBHOOK_SECRET: str = _DEV_WEBHOOK_SECRET
 
     # Emergency Primary Contact
     EMERGENCY_NUMBER_PRIMARY: str = "112"
+
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> "Settings":
+        if self.APP_ENV.lower() == "production":
+            if self.SECRET_KEY == _DEV_SECRET_KEY:
+                raise ValueError("SECRET_KEY must be overridden with a secure random value in production.")
+            if self.WEBHOOK_SECRET == _DEV_WEBHOOK_SECRET:
+                raise ValueError("WEBHOOK_SECRET must be overridden with a secure random value in production.")
+            if self.DEBUG:
+                raise ValueError("DEBUG must be false in production.")
+        return self
 
 
 settings = Settings()

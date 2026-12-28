@@ -23,6 +23,7 @@ from app.schemas.community import (
     ModerationQueueResponse,
     ModerationTransitionRequest,
     ReporterIdentityResponse,
+    ReporterRevealRequest,
     ReportStatus,
 )
 from app.services.community_service import CommunityService
@@ -154,20 +155,21 @@ async def transition_report_status(
     )
 
 
-@router.get(
+@router.post(
     "/moderation/{report_id}/reporter",
     response_model=ReporterIdentityResponse,
 )
 async def reveal_reporter_identity(
     report_id: uuid.UUID,
-    reason: Annotated[str, Query(min_length=5, max_length=500)],
+    req: ReporterRevealRequest,
     moderator: User = Depends(require_role(MODERATOR_ROLES)),
     db: AsyncSession = Depends(get_db),
 ) -> ReporterIdentityResponse:
     """
     Moderator-only audited reveal of reporter identity.
+    Uses POST with JSON body so the audit reason is not logged in URL query strings.
     Persists an append-only `view_reporter` audit log entry before returning.
     """
     return await CommunityService.reveal_reporter_identity(
-        db=db, report_id=report_id, moderator=moderator, reason=reason
+        db=db, report_id=report_id, moderator=moderator, reason=req.reason
     )

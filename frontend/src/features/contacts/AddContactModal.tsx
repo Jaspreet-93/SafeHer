@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, User, Phone, Mail, ShieldAlert, Loader2 } from 'lucide-react';
+import { API_BASE_URL } from '../../config/api';
 
 interface AddContactModalProps {
   isOpen: boolean;
@@ -33,7 +34,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     setLoading(true);
 
     try {
-      const res = await fetch('http://localhost:8000/api/v1/contacts', {
+      const res = await fetch(`${API_BASE_URL}/contacts`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

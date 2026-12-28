@@ -58,7 +58,7 @@ class MockSmsProvider(BaseSmsProvider):
             "message": message,
             "dlt_template_id": dlt_template_id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
-            "status": "delivered",
+            "status": "sent",
         }
         self.sent_messages.append(record)
 
@@ -70,8 +70,9 @@ class MockSmsProvider(BaseSmsProvider):
             success=True,
             provider=self.provider_name,
             message_id=msg_id,
-            status="delivered",
-            raw_response={"mock_carrier": "Simulated Airtel/Jio", "dlt_approved": True},
+            # Honest status: mocks never confirm carrier handset delivery (requires DLR webhook)
+            status="sent",
+            raw_response={"mock_carrier": "Simulated Airtel/Jio", "dlt_approved": True, "mock": True},
         )
 
 

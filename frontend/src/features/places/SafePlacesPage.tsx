@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SafePlacesMap, SafePlaceMapItem } from './SafePlacesMap';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { API_BASE_URL } from '../../config/api';
 
 // ─────────────────────────── Category metadata ───────────────────────────────
 const CATEGORIES = [
@@ -64,7 +65,7 @@ export const SafePlacesPage: React.FC = () => {
       });
       if (selectedCategory) params.set('category', selectedCategory);
 
-      const res = await fetch(`http://localhost:8000/api/v1/places/nearby?${params}`);
+      const res = await fetch(`${API_BASE_URL}/places/nearby?${params}`);
       if (!res.ok) throw new Error(`Server error ${res.status}`);
       const data = await res.json();
       setPlaces(data.places ?? []);

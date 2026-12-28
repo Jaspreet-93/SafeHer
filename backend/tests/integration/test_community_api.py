@@ -113,10 +113,10 @@ async def test_submit_and_moderate_lifecycle_and_privacy_acs(
     assert t3.status_code == 200
     assert t3.json()["status"] == "resolved"
 
-    # 6. Audit Log AC: moderator revealing reporter identity writes append-only log
-    reveal = await client.get(
+    # 6. Audit Log AC: moderator revealing reporter identity writes append-only log (POST body)
+    reveal = await client.post(
         f"/api/v1/community/moderation/{report_id}/reporter",
-        params={"reason": "Investigating coordinated safety hazard"},
+        json={"reason": "Investigating coordinated safety hazard"},
         headers={"Authorization": f"Bearer {mod_token}"},
     )
     assert reveal.status_code == 200
@@ -148,9 +148,9 @@ async def test_moderation_endpoints_reject_regular_user(
     )
     assert t_res.status_code == 403
 
-    r_res = await client.get(
+    r_res = await client.post(
         f"/api/v1/community/moderation/{uuid.uuid4()}/reporter",
-        params={"reason": "Trying unauthorized reveal"},
+        json={"reason": "Trying unauthorized reveal"},
         headers=headers,
     )
     assert r_res.status_code == 403

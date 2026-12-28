@@ -96,7 +96,8 @@ class NotificationRouter:
                     "success": True,
                     "delivered_via": "email_fallback",
                     "message_id": res_email.message_id,
-                    "status": "delivered",
+                    # Only a verified ESP webhook may promote status to "delivered"
+                    "status": res_email.status or "sent",
                     "trail": dispatch_trail,
                 }
 

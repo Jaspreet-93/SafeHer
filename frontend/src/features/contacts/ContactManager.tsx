@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { API_BASE_URL } from '../../config/api';
 import {
   Users,
   Plus,
@@ -38,7 +39,7 @@ export const ContactManager: React.FC = () => {
   const fetchContacts = async () => {
     if (!token) return;
     try {
-      const res = await fetch('http://localhost:8000/api/v1/contacts', {
+      const res = await fetch(`${API_BASE_URL}/contacts`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
@@ -59,7 +60,7 @@ export const ContactManager: React.FC = () => {
   const handleDelete = async (contactId: string) => {
     if (!token) return;
     if (confirm('Are you sure you want to remove this emergency contact?')) {
-      const res = await fetch(`http://localhost:8000/api/v1/contacts/${contactId}`, {
+      const res = await fetch(`${API_BASE_URL}/contacts/${contactId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

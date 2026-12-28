@@ -50,6 +50,9 @@ lerna-debug.log*
 .pnpm-debug.log*
 frontend/dist/
 frontend/dist-ssr/
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 *.local
 
 # Database & Storage

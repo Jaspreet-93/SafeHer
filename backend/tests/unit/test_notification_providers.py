@@ -36,7 +36,8 @@ async def test_mock_sms_provider_dispatch():
     res = await sms.send_sms(to_phone="+919876543210", message="Test alert")
     assert res.success is True
     assert res.provider == "MOCK_SMS_PROVIDER"
-    assert res.status == "delivered"
+    # Honest status: mocks never claim handset delivery without a real DLR webhook
+    assert res.status == "sent"
     assert res.message_id.startswith("mock-sms-")
     assert len(sms.sent_messages) == 1
 

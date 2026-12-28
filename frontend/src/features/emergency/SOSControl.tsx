@@ -17,6 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOfflineOutbox } from '../../hooks/useOfflineOutbox';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
+import { API_BASE_URL } from '../../config/api';
 import { DeliveryReceiptsModal, NotificationReceipt } from './DeliveryReceiptsModal';
 
 export const SOSControl: React.FC = () => {
@@ -79,7 +80,7 @@ export const SOSControl: React.FC = () => {
     if (sosState === 'active' && incidentData?.id && token) {
       pollInterval = setInterval(async () => {
         try {
-          const res = await fetch(`http://localhost:8000/api/v1/incidents/${incidentData.id}/status`, {
+          const res = await fetch(`${API_BASE_URL}/incidents/${incidentData.id}/status`, {
             headers: { Authorization: `Bearer ${token}` },
           });
           if (res.ok) {
@@ -122,7 +123,7 @@ export const SOSControl: React.FC = () => {
 
     try {
       const idempotencyKey = `sos-${Date.now()}-${Math.random().toString(36).substring(7)}`;
-      const res = await fetch('http://localhost:8000/api/v1/incidents/sos', {
+      const res = await fetch(`${API_BASE_URL}/incidents/sos`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -154,7 +155,7 @@ export const SOSControl: React.FC = () => {
   const activateIncident = async () => {
     if (!incidentData?.id || !token) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/incidents/${incidentData.id}/activate`, {
+      const res = await fetch(`${API_BASE_URL}/incidents/${incidentData.id}/activate`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -175,7 +176,7 @@ export const SOSControl: React.FC = () => {
     }
 
     try {
-      await fetch(`http://localhost:8000/api/v1/incidents/${incidentData.id}/cancel`, {
+      await fetch(`${API_BASE_URL}/incidents/${incidentData.id}/cancel`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -197,7 +198,7 @@ export const SOSControl: React.FC = () => {
   const handleResolveSOS = async () => {
     if (!incidentData?.id || !token) return;
     try {
-      await fetch(`http://localhost:8000/api/v1/incidents/${incidentData.id}/resolve`, {
+      await fetch(`${API_BASE_URL}/incidents/${incidentData.id}/resolve`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

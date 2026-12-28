@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { escapeHtml, sanitizeTelHref } from '../../config/api';
 
 export interface SafePlaceMapItem {
   id: string;
@@ -130,12 +131,18 @@ export const SafePlacesMap: React.FC<SafePlacesMapProps> = ({
       const distText = place.distance_km != null ? `${place.distance_km.toFixed(2)} km away` : '';
       const scoreText = place.safety_score != null ? `⭐ ${place.safety_score.toFixed(1)}` : '';
 
+      const safeName = escapeHtml(place.name);
+      const safeAddress = escapeHtml(place.address);
+      const safePhoneText = escapeHtml(place.phone_number);
+      const safePhoneHref = sanitizeTelHref(place.phone_number);
+      const safeLabel = escapeHtml(cfg.label);
+
       const popup = L.popup({ maxWidth: 240 }).setContent(`
         <div style="font-family:Inter,sans-serif;font-size:13px;line-height:1.5">
-          <div style="font-weight:700;color:#111;margin-bottom:4px">${cfg.emoji} ${place.name}</div>
-          <div style="color:#6b7280;font-size:11px;margin-bottom:6px">${cfg.label} · ${distText} ${scoreText}</div>
-          ${place.address ? `<div style="color:#374151;font-size:11px;margin-bottom:4px">📍 ${place.address}</div>` : ''}
-          ${place.phone_number ? `<a href="tel:${place.phone_number}" style="display:inline-block;margin-top:4px;padding:3px 10px;background:${cfg.color};color:#fff;border-radius:6px;text-decoration:none;font-size:11px;font-weight:600">📞 ${place.phone_number}</a>` : ''}
+          <div style="font-weight:700;color:#111;margin-bottom:4px">${cfg.emoji} ${safeName}</div>
+          <div style="color:#6b7280;font-size:11px;margin-bottom:6px">${safeLabel} · ${distText} ${scoreText}</div>
+          ${safeAddress ? `<div style="color:#374151;font-size:11px;margin-bottom:4px">📍 ${safeAddress}</div>` : ''}
+          ${safePhoneHref ? `<a href="tel:${safePhoneHref}" style="display:inline-block;margin-top:4px;padding:3px 10px;background:${cfg.color};color:#fff;border-radius:6px;text-decoration:none;font-size:11px;font-weight:600">📞 ${safePhoneText}</a>` : ''}
           ${place.is_24_7 ? `<span style="display:inline-block;margin:4px 0 0 6px;font-size:10px;padding:2px 6px;background:#d1fae5;color:#065f46;border-radius:4px;font-weight:600">24/7</span>` : ''}
           ${place.is_verified ? `<span style="display:inline-block;margin:4px 0 0 6px;font-size:10px;padding:2px 6px;background:#dbeafe;color:#1e40af;border-radius:4px;font-weight:600">✓ Verified</span>` : ''}
         </div>

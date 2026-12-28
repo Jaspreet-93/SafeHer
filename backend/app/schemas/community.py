@@ -131,6 +131,10 @@ class ModerationQueueResponse(BaseModel):
     total: int
 
 
+class ReporterRevealRequest(BaseModel):
+    reason: str = Field(min_length=5, max_length=500)
+
+
 class ReporterIdentityResponse(BaseModel):
     report_id: uuid.UUID
     reporter_id: uuid.UUID | None

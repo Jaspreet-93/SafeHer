@@ -51,7 +51,8 @@ class MockEmailProvider(BaseEmailProvider):
             success=True,
             provider=self.provider_name,
             message_id=msg_id,
-            status="delivered",
+            # Honest status: provider acceptance does not guarantee inbox delivery
+            status="sent",
         )
 
 

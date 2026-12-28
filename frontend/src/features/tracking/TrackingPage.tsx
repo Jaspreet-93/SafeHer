@@ -16,8 +16,8 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { LiveTrackingMap, TrailPoint } from './LiveTrackingMap';
+import { API_BASE_URL as API_BASE } from '../../config/api';
 
-const API_BASE = 'http://localhost:8000/api/v1';
 const POLL_INTERVAL_MS = 5000;
 
 interface SafetyData {

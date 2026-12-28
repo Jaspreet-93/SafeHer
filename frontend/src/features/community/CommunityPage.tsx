@@ -11,8 +11,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { ReportModal } from './ReportModal';
-
-const API_BASE = 'http://localhost:8000/api/v1';
+import { API_BASE_URL as API_BASE } from '../../config/api';
 
 interface PublicReport {
   id: string;

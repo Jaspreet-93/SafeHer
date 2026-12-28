@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { API_BASE_URL } from '../config/api';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -25,7 +26,7 @@ export const EmergencyAckPage: React.FC<EmergencyAckPageProps> = ({ token, onBac
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:8000/api/v1/incidents/ack/${token}`, {
+      const res = await fetch(`${API_BASE_URL}/incidents/ack/${token}`, {
         method: 'POST',
       });
       if (!res.ok) {

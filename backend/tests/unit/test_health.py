@@ -32,6 +32,7 @@ async def test_ready_endpoint(client: AsyncClient) -> None:
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ready"
+    assert data["database"] == "ok"
 
 
 @pytest.mark.asyncio
@@ -43,4 +44,19 @@ async def test_security_and_correlation_headers(client: AsyncClient) -> None:
     assert response.headers.get("X-Content-Type-Options") == "nosniff"
     assert response.headers.get("X-Frame-Options") == "DENY"
     assert response.headers.get("X-XSS-Protection") == "1; mode=block"
+    assert response.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
     assert "X-Process-Time" in response.headers
+
+
+@pytest.mark.asyncio
+async def test_production_rejects_default_secrets() -> None:
+    from app.core.config import Settings
+
+    with pytest.raises(ValueError, match="SECRET_KEY"):
+        Settings(APP_ENV="production", DEBUG=False)
+
+
+@pytest.mark.asyncio
+async def test_places_seed_requires_admin(client: AsyncClient) -> None:
+    res = await client.post("/api/v1/places/seed")
+    assert res.status_code == 401
