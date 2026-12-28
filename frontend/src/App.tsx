@@ -14,9 +14,11 @@ import { ModerationQueuePage } from './features/community/ModerationQueuePage';
 import { GuardianPage } from './features/guardian/GuardianPage';
 import { AssistantPage } from './features/assistant/AssistantPage';
 import { IncidentReportsPage } from './features/reports/IncidentReportsPage';
+import { OrgDashboardPage } from './features/organization/OrgDashboardPage';
+import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
 
 export const MainContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'track'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'track'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export const MainContent: React.FC = () => {
         currentView={
           currentView === 'ack' || currentView === 'verify'
             ? 'home'
-            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports')
+            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin')
         }
         onNavigate={(view) => {
           window.history.pushState({}, '', '/');
@@ -65,6 +67,8 @@ export const MainContent: React.FC = () => {
         {currentView === 'guardian' && <GuardianPage />}
         {currentView === 'assistant' && <AssistantPage onNavigate={(v) => setCurrentView(v)} />}
         {currentView === 'reports' && <IncidentReportsPage />}
+        {currentView === 'org' && <OrgDashboardPage />}
+        {currentView === 'admin' && <AdminDashboardPage />}
         {currentView === 'places' && <SafePlacesPage />}
         {currentView === 'community' && <CommunityPage />}
         {currentView === 'moderation' && <ModerationQueuePage />}

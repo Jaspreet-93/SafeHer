@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 10 (Organization & Admin Dashboards — Modules 15 & 16)
+- Multi-tenant `Organization`, `OrganizationMember`, and append-only `AuditLog` models + migration `0005_organizations_and_audit_logs.py` (with dialect-guarded PostgreSQL RLS policy on `organization_members`).
+- Strict `org_id` isolation across `/api/v1/orgs/*` endpoints, verified by cross-tenant `403` integration tests.
+- Privacy-preserving aggregate-only org analytics suppressing counts whenever active cohort `< 5`; organizations never see individual live locations or private journeys.
+- Platform Admin API (`/api/v1/admin/overview`, `/api/v1/admin/orgs/{id}/verify`, `/api/v1/admin/audit-logs`) gated strictly to `admin` role with append-only audit logging.
+- Frontend `OrgDashboardPage` and `AdminDashboardPage` with role-gated **Admin** nav item.
+- Added `test_org_admin_api.py`: **123/123 backend tests passing**.
+
 ### Added - Phase 8 (Private Incident Reporting & Nearby Services Hardening — Modules 10 & 11)
 - Strictly private owner-only `IncidentReport` and `IncidentReportAttachment` models (separate from public `CommunityReport`) with retention target date and cascade delete.
 - Provider-independent storage abstraction (`BaseStorageProvider` + `[MOCK]` `MockStorageProvider`) enforcing allowlisted MIME types (`jpeg`/`png`/`webp`/`pdf`), 5 MB max size, path-traversal filename sanitization, and honest metadata (`is_mock_storage: true`, `exif_stripped: false`, `malware_scan_status: "not_configured"`).

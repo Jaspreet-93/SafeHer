@@ -1,12 +1,12 @@
 import React from 'react';
-import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck, Route, Bot, FileLock2 } from 'lucide-react';
+import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck, Route, Bot, FileLock2, Building2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface AppHeaderProps {
   environment?: string;
   isMock?: boolean;
-  currentView: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports';
-  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports') => void;
+  currentView: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin';
+  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin') => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -125,6 +125,36 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             >
               <ClipboardCheck className="w-4 h-4" />
               <span className="hidden sm:inline">Moderation</span>
+            </button>
+          )}
+
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => onNavigate('org')}
+              className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                currentView === 'org'
+                  ? 'bg-sky-50 text-sky-700'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              }`}
+            >
+              <Building2 className="w-4 h-4" />
+              <span className="hidden sm:inline">Org</span>
+            </button>
+          )}
+
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => onNavigate('admin')}
+              className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                currentView === 'admin'
+                  ? 'bg-indigo-50 text-indigo-700'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+              }`}
+            >
+              <Shield className="w-4 h-4" />
+              <span className="hidden sm:inline">Admin</span>
             </button>
           )}
 

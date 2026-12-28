@@ -11,6 +11,7 @@ from app.api.v1.routes import (
     incident_reports,
     incidents,
     location,
+    org_admin,
     places,
     users,
     webhooks,
@@ -33,3 +34,5 @@ api_router.include_router(guardian.guardian_admin_router)
 api_router.include_router(assistant.assistant_router)
 api_router.include_router(assistant.automations_router)
 api_router.include_router(incident_reports.router)
+api_router.include_router(org_admin.orgs_router)
+api_router.include_router(org_admin.admin_router)
