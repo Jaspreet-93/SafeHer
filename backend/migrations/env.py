@@ -17,6 +17,7 @@ from app.models import (  # noqa: F401
     contact,
     guardian,
     incident,
+    incident_report,
     location,
     place,
     session,

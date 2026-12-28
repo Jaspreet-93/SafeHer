@@ -33,8 +33,13 @@ type Place = SafePlaceMapItem & {
   phone_number?: string;
   operating_hours?: string;
   verified_by?: string;
+  source?: string;
+  external_id?: string | null;
+  last_verified_at?: string | null;
   review_count?: number;
 };
+
+const PLACES_CACHE_KEY = 'safeher_places_offline_cache_v1';
 
 // ─────────────────────────── Main Page ───────────────────────────────────────
 export const SafePlacesPage: React.FC = () => {
@@ -43,6 +48,7 @@ export const SafePlacesPage: React.FC = () => {
   const [places, setPlaces] = useState<Place[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [radiusKm, setRadiusKm] = useState(5);
@@ -68,9 +74,30 @@ export const SafePlacesPage: React.FC = () => {
       const res = await fetch(`${API_BASE_URL}/places/nearby?${params}`);
       if (!res.ok) throw new Error(`Server error ${res.status}`);
       const data = await res.json();
-      setPlaces(data.places ?? []);
+      const loaded: Place[] = data.places ?? [];
+      setPlaces(loaded);
+      setCachedAt(null);
+      try {
+        localStorage.setItem(
+          PLACES_CACHE_KEY,
+          JSON.stringify({ savedAt: new Date().toISOString(), places: loaded })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load safe places');
+      const fallback = localStorage.getItem(PLACES_CACHE_KEY);
+      if (fallback) {
+        try {
+          const parsed = JSON.parse(fallback) as { savedAt: string; places: Place[] };
+          setPlaces(parsed.places ?? []);
+          setCachedAt(parsed.savedAt);
+        } catch {
+          setError(err instanceof Error ? err.message : 'Failed to load safe places');
+        }
+      } else {
+        setError(err instanceof Error ? err.message : 'Failed to load safe places');
+      }
     } finally {
       setLoading(false);
     }
@@ -196,6 +223,15 @@ export const SafePlacesPage: React.FC = () => {
 
         {/* List Panel */}
         <div className="lg:col-span-2 space-y-3 overflow-y-auto" style={{ maxHeight: '520px' }}>
+          {cachedAt && (
+            <div className="p-3 bg-amber-900/40 border border-amber-600/60 rounded-xl text-xs text-amber-200 flex gap-2">
+              <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                Offline mode — showing cached nearby list from{' '}
+                {new Date(cachedAt).toLocaleString()}.
+              </span>
+            </div>
+          )}
           {error && (
             <div className="p-4 bg-rose-900/40 border border-rose-700/60 rounded-xl text-xs text-rose-300 flex gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -281,6 +317,12 @@ const PlaceCard: React.FC<{ place: Place; isSelected: boolean; onSelect: () => v
                 <CheckCircle2 className="w-2.5 h-2.5" /> Verified
               </span>
             )}
+          </div>
+          <div className="text-[10px] text-slate-500 mt-1.5">
+            Source: {place.source || 'dev_seed_unverified'} ·{' '}
+            {place.last_verified_at
+              ? `Verified ${new Date(place.last_verified_at).toLocaleDateString()}`
+              : 'Verification date unavailable'}
           </div>
         </div>
 

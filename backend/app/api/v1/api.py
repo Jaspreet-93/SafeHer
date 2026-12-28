@@ -8,6 +8,7 @@ from app.api.v1.routes import (
     contacts,
     guardian,
     health,
+    incident_reports,
     incidents,
     location,
     places,
@@ -31,3 +32,4 @@ api_router.include_router(guardian.timers_router)
 api_router.include_router(guardian.guardian_admin_router)
 api_router.include_router(assistant.assistant_router)
 api_router.include_router(assistant.automations_router)
+api_router.include_router(incident_reports.router)

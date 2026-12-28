@@ -170,6 +170,8 @@ async def test_place_detail_endpoint(
     assert data["id"] == str(target.id)
     assert data["name"] == target.name
     assert data["category"] == target.category
+    assert "source" in data
+    assert "last_verified_at" in data
 
 
 @pytest.mark.asyncio

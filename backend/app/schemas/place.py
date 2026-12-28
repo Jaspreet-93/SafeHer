@@ -20,6 +20,9 @@ class SafePlaceResponse(BaseModel):
     operating_hours: str | None = None
     is_verified: bool
     verified_by: str | None = None
+    source: str = "dev_seed_unverified"
+    external_id: str | None = None
+    last_verified_at: datetime | None = None
     safety_score: float | None = None
     review_count: int
     distance_km: float | None = None  # Computed at query time

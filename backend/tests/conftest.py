@@ -36,6 +36,10 @@ from app.models.guardian import (  # noqa: F401
     SafetyTimerContact,
 )
 from app.models.incident import EmergencyIncident, EmergencyNotification  # noqa: F401
+from app.models.incident_report import (  # noqa: F401
+    IncidentReport,
+    IncidentReportAttachment,
+)
 from app.models.location import LocationUpdate  # noqa: F401
 from app.models.place import SafePlace, SafePlaceReview  # noqa: F401
 from app.models.session import AuthSession  # noqa: F401

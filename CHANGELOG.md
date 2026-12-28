@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 8 (Private Incident Reporting & Nearby Services Hardening — Modules 10 & 11)
+- Strictly private owner-only `IncidentReport` and `IncidentReportAttachment` models (separate from public `CommunityReport`) with retention target date and cascade delete.
+- Provider-independent storage abstraction (`BaseStorageProvider` + `[MOCK]` `MockStorageProvider`) enforcing allowlisted MIME types (`jpeg`/`png`/`webp`/`pdf`), 5 MB max size, path-traversal filename sanitization, and honest metadata (`is_mock_storage: true`, `exif_stripped: false`, `malware_scan_status: "not_configured"`).
+- Added API routes under `/api/v1/incident-reports` (`POST`, `GET`, `GET /{id}`, `POST /{id}/attachments`, `DELETE /{id}`).
+- Hardened `SafePlace` with data provenance fields (`source`, `external_id`, `last_verified_at`), exposed across API responses and displayed in `SafePlacesPage`.
+- Added `localStorage` offline cache for last-fetched nearby safe places with explicit cached timestamp banner.
+- Migration `0004_incident_reports_and_place_provenance.py`.
+- Frontend `IncidentReportsPage` ("My Reports" nav entry for authenticated users) and updated `SafePlacesPage`.
+- Added `test_incident_reports_api.py` and provenance assertions in `test_places_api.py`: **120/120 backend tests passing**.
+
 ### Added - Phase 7 (AI Safety Assistant & Controlled Automation Engine — Modules 8 & 9)
 - Provider-independent LLM abstraction (`BaseLlmProvider`), deterministic `[MOCK]` adapter (`MockLlmProvider`) with fault injection, and optional `OpenAICompatibleLlmProvider` (`httpx`, active only when `LLM_API_KEY` + `LLM_API_BASE_URL` are set).
 - Zero-latency EN / HI / PA deterministic crisis detector (`crisis_detector.py`), prompt-injection / covert-tracking guard, and PII minimizer (masks emails & phone numbers before outbound LLM calls).

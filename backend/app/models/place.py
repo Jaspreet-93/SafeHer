@@ -62,6 +62,13 @@ class SafePlace(Base):
     verified_by: Mapped[str | None] = mapped_column(
         String(128), nullable=True
     )  # e.g. "Delhi Police", "MoHFW"
+    source: Mapped[str] = mapped_column(
+        String(128), default="dev_seed_unverified", nullable=False
+    )  # e.g. "openstreetmap_overpass", "official_registry", "dev_seed_unverified"
+    external_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    last_verified_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     safety_score: Mapped[float | None] = mapped_column(
         Float, nullable=True
     )  # Aggregate community score (0.0 – 5.0)
