@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 11 (Subscriptions, Entitlements & [MOCK] Razorpay Payments — Module 17)
+- Swappable `BasePaymentProvider` + `[MOCK]` `MockRazorpayProvider` adapter with HMAC-SHA256 webhook signature verification.
+- `Subscription` and `PaymentEvent` (unique `provider_event_id` idempotency) models + migration `0006_subscriptions_and_payments.py`.
+- `EntitlementService` enforcing `NEVER_GATED_FEATURES` (`sos`, `call_112`, `emergency_contacts`, `basic_location_sharing`, `emergency_notifications`) always return `True` regardless of plan or subscription status.
+- API routes: `GET /api/v1/billing/plans`, `GET /api/v1/billing/me`, `POST /api/v1/billing/checkout`, `POST /api/v1/billing/cancel`, `GET /api/v1/billing/history`, and HMAC-verified idempotent `POST /api/v1/webhooks/payments`.
+- Frontend `PlansPage` and **Plans** header nav item clearly showing emergency features are always free and payments are `[MOCK]` in dev.
+- Added `test_billing_api.py` (non-gating safety test across `free`/`past_due`/`cancelled`, HMAC rejection, duplicate webhook idempotency, lifecycle): **125/125 backend tests passing**.
+
 ### Added - Phase 10 (Organization & Admin Dashboards — Modules 15 & 16)
 - Multi-tenant `Organization`, `OrganizationMember`, and append-only `AuditLog` models + migration `0005_organizations_and_audit_logs.py` (with dialect-guarded PostgreSQL RLS policy on `organization_members`).
 - Strict `org_id` isolation across `/api/v1/orgs/*` endpoints, verified by cross-tenant `403` integration tests.

@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1.routes import (
     assistant,
     auth,
+    billing,
     community,
     consent,
     contacts,
@@ -36,3 +37,5 @@ api_router.include_router(assistant.automations_router)
 api_router.include_router(incident_reports.router)
 api_router.include_router(org_admin.orgs_router)
 api_router.include_router(org_admin.admin_router)
+api_router.include_router(billing.billing_router)
+api_router.include_router(billing.payment_webhook_router)
