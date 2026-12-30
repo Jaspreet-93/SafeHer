@@ -51,7 +51,16 @@ export const PoliceHandoffCard: React.FC<PoliceHandoffCardProps> = ({
         const data = await res.json();
         let list: NearbyStation[] = Array.isArray(data.places) ? data.places : [];
 
-        // If no police station in verified dataset within 15 km, check women_helpdesk
+        // If no police station in verified dataset within 15 km, check unverified / OpenStreetMap fallback
+        if (list.length === 0) {
+          const osmRes = await fetch(
+            `${API_BASE_URL}/places/nearby?latitude=${latitude}&longitude=${longitude}&radius_km=15&category=police_station&verified_only=false&limit=2`
+          );
+          if (osmRes.ok) {
+            const osmData = await osmRes.json();
+            list = Array.isArray(osmData.places) ? osmData.places : [];
+          }
+        }
         if (list.length === 0) {
           const hdRes = await fetch(
             `${API_BASE_URL}/places/nearby?latitude=${latitude}&longitude=${longitude}&radius_km=15&category=women_helpdesk&verified_only=true&limit=2`

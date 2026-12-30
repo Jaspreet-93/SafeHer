@@ -113,14 +113,17 @@ export const useGeolocation = (enabled: boolean = true) => {
       triedGoogleFallback = true;
 
       const accessToken = localStorage.getItem('safeher_access_token');
-      if (accessToken) {
+      const googleDisabled = sessionStorage.getItem('safeher_google_geo_503') === '1';
+      if (accessToken && !googleDisabled) {
         try {
           const res = await fetch(`${API_BASE_URL}/location/geolocate-google`, {
             method: 'POST',
             headers: { Authorization: `Bearer ${accessToken}` },
           });
           if (cancelled) return;
-          if (res.ok) {
+          if (res.status === 503) {
+            sessionStorage.setItem('safeher_google_geo_503', '1');
+          } else if (res.ok) {
             const data = await res.json();
             setLocation({
               latitude: data.latitude,

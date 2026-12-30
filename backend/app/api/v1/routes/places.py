@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.errors import NotFoundException
 from app.core.security import get_current_user, require_role
+from app.integrations.places.overpass_provider import fetch_osm_nearby_places
 from app.models.user import User
 from app.schemas.place import (
     SafePlaceListResponse,
@@ -43,6 +44,17 @@ async def get_nearby_places(
         limit=limit,
         verified_only=verified_only,
     )
+
+    # When local DB has no entries for the user's real city (e.g., Ludhiana on local dev),
+    # fall back to real OpenStreetMap Overpass records honestly marked is_verified=False.
+    if not places and not verified_only:
+        places = await fetch_osm_nearby_places(
+            latitude=latitude,
+            longitude=longitude,
+            radius_km=radius_km,
+            category=category,
+            limit=limit,
+        )
 
     place_responses = [SafePlaceResponse(**p) for p in places]
 
