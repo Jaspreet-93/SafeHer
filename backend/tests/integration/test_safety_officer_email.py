@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password
 from app.integrations.mock.email import mock_email_provider
+from app.models.contact import EmergencyContact
 from app.models.email import EmailDeliveryLog
 from app.models.user import User
 
@@ -32,6 +33,27 @@ async def test_sos_and_im_safe_notify_officer_and_admins_idempotently(
     db_session.add_all([admin, user])
     await db_session.commit()
     await db_session.refresh(user)
+
+    # Trusted contact WITH email & sos_only permission must receive parallel email
+    rel_ok = EmergencyContact(
+        user_id=user.id,
+        name="Sister",
+        phone_number="+919876543211",
+        email="sister@family.example",
+        location_permission="sos_only",
+        is_active=True,
+    )
+    # Trusted contact WITH permission='none' must NOT receive location email
+    rel_none = EmergencyContact(
+        user_id=user.id,
+        name="NoLoc",
+        phone_number="+919876543212",
+        email="noloc@family.example",
+        location_permission="none",
+        is_active=True,
+    )
+    db_session.add_all([rel_ok, rel_none])
+    await db_session.commit()
     token = create_access_token(str(user.id), role="user")
     headers = {"Authorization": f"Bearer {token}"}
 
@@ -79,10 +101,11 @@ async def test_sos_and_im_safe_notify_officer_and_admins_idempotently(
     assert {row.recipient_email for row in sos_logs} == {
         "officer@safety.example",
         "hq_admin@safety.example",
+        "sister@family.example",
     }
-    assert len(sos_logs) == 2
+    assert len(sos_logs) == 3
 
-    # 3. Marking "I'm Safe" (resolve) sends sos_safe_update to officer AND admin
+    # 3. Marking "I'm Safe" (resolve) sends sos_safe_update to officer, admin, and consented contact
     resolved = await client.post(
         f"/api/v1/incidents/{inc_id}/resolve",
         headers=headers,
@@ -98,5 +121,6 @@ async def test_sos_and_im_safe_notify_officer_and_admins_idempotently(
     assert {row.recipient_email for row in safe_logs} == {
         "officer@safety.example",
         "hq_admin@safety.example",
+        "sister@family.example",
     }
     assert all(row.status == "sent" for row in safe_logs)

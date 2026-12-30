@@ -352,6 +352,13 @@ class IncidentService:
         key_prefix: str,
         language: str = "en",
     ) -> None:
+        """
+        Dispatches independent email alerts (SOS / I'm Safe / active cancel) to:
+        - Configured SAFETY_OFFICER_EMAIL
+        - Active platform admin accounts
+        - Active trusted contacts of the user who have an email and location_permission != 'none'
+        Never blocks SOS or claims direct police dispatch.
+        """
         recipients: set[str] = set()
         if settings.SAFETY_OFFICER_EMAIL:
             recipients.add(settings.SAFETY_OFFICER_EMAIL.strip().lower())
@@ -361,6 +368,19 @@ class IncidentService:
         )
         for addr in admin_res.scalars().all():
             if addr:
+                recipients.add(addr.strip().lower())
+
+        # Independent email channel for trusted contacts with consent != 'none'
+        contact_res = await db.execute(
+            select(EmergencyContact.email).where(
+                EmergencyContact.user_id == incident.user_id,
+                EmergencyContact.is_active.is_(True),
+                EmergencyContact.location_permission != "none",
+                EmergencyContact.email.is_not(None),
+            )
+        )
+        for addr in contact_res.scalars().all():
+            if addr and addr.strip():
                 recipients.add(addr.strip().lower())
 
         # Avoid self-emailing if an admin tests SOS from their own account
