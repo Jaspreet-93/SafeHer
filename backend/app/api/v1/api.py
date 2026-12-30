@@ -7,6 +7,7 @@ from app.api.v1.routes import (
     community,
     consent,
     contacts,
+    email,
     guardian,
     health,
     incident_reports,
@@ -29,6 +30,8 @@ api_router.include_router(incidents.router)
 api_router.include_router(location.router)
 api_router.include_router(location_shares.router)
 api_router.include_router(webhooks.router)
+api_router.include_router(email.email_webhook_router)
+api_router.include_router(email.email_admin_router)
 api_router.include_router(places.router)
 api_router.include_router(community.router)
 api_router.include_router(guardian.journeys_router)

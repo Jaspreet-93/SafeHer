@@ -30,13 +30,14 @@ from app.models.guardian import (
     SafetyTimer,
     SafetyTimerContact,
 )
-from app.models.user import User
+from app.models.user import User, UserProfile
 from app.schemas.guardian import (
     GuardianTickResult,
     JourneyCheckinRequest,
     JourneyCreateRequest,
     SafetyTimerCreateRequest,
 )
+from app.services.email_templates import render_email_template
 from app.services.notification_router import notification_router
 
 JOURNEY_ALLOWED_LOCATION_SCOPES = frozenset({"journeys", "always"})
@@ -529,6 +530,11 @@ class GuardianService:
             )
         )
 
+        profile_res = await db.execute(
+            select(UserProfile.preferred_language).where(UserProfile.user_id == journey.user_id)
+        )
+        pref_lang = profile_res.scalar_one_or_none() or "en"
+
         failures = 0
         sent_ok = 0
         for part in journey.participants:
@@ -549,12 +555,15 @@ class GuardianService:
                 and journey.last_lng is not None
             )
             loc_fragment = ""
+            maps_url = None
+            loc_time_str = None
             if allow_loc:
                 loc_ts = ensure_utc(journey.last_location_at)
                 loc_time_str = loc_ts.isoformat() if loc_ts else "unknown"
+                maps_url = f"https://www.google.com/maps/search/?api=1&query={journey.last_lat},{journey.last_lng}"
                 loc_fragment = (
                     f" Last known location (NOT guaranteed live; recorded {loc_time_str}): "
-                    f"https://www.google.com/maps/search/?api=1&query={journey.last_lat},{journey.last_lng}"
+                    f"{maps_url}"
                 )
 
             message = (
@@ -562,11 +571,23 @@ class GuardianService:
                 f"(destination: {journey.destination_label}). This is a warning signal, not proof of an emergency."
                 f"{loc_fragment} Please try calling them or 112 if unreachable."
             )
+            rendered_email = render_email_template(
+                "journey_missed_checkin",
+                {
+                    "journey_title": journey.title,
+                    "destination_label": journey.destination_label,
+                    "maps_url": maps_url,
+                    "last_location_at": loc_time_str,
+                },
+                language=pref_lang,
+            )
 
             result = await notification_router.dispatch_alert(
                 recipient_phone=contact.phone_number,
                 message=message,
                 recipient_email=contact.email,
+                email_subject=rendered_email.subject,
+                email_html_body=rendered_email.html_body,
             )
             part.notified_at = ts
             if result.get("success"):
@@ -601,6 +622,11 @@ class GuardianService:
         )
         timer.updated_at = ts
 
+        profile_res = await db.execute(
+            select(UserProfile.preferred_language).where(UserProfile.user_id == timer.user_id)
+        )
+        pref_lang = profile_res.scalar_one_or_none() or "en"
+
         failures = 0
         sent_ok = 0
         for tc in timer.contacts:
@@ -617,10 +643,17 @@ class GuardianService:
                 f"SAFEHER TIMER WARNING: Safety timer '{timer.label}' expired without check-in confirmation. "
                 f"This is a warning signal, not proof of an emergency. Please check on them or call 112 if unreachable."
             )
+            rendered_email = render_email_template(
+                "safety_timer_expired",
+                {"timer_label": timer.label},
+                language=pref_lang,
+            )
             result = await notification_router.dispatch_alert(
                 recipient_phone=contact.phone_number,
                 message=message,
                 recipient_email=contact.email,
+                email_subject=rendered_email.subject,
+                email_html_body=rendered_email.html_body,
             )
             tc.notified_at = ts
             if result.get("success"):

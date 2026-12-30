@@ -75,12 +75,29 @@ class Settings(BaseSettings):
     TWILIO_AUTH_TOKEN: str | None = None
     TWILIO_FROM_PHONE: str | None = None
 
-    # SMTP Email
+    # SMTP / Transactional Emergency Email
+    EMAIL_FROM_NAME: str = "SafeHer Emergency Alerts"
+    EMAIL_FROM_ADDRESS: str | None = None
+    EMAIL_REPLY_TO: str | None = None
+    EMAIL_MAX_RETRIES: int = 3
+    EMAIL_RATE_LIMIT_PER_HOUR: int = 10
+    EMAIL_WEBHOOK_SECRET: str | None = None
+
     SMTP_HOST: str | None = None
     SMTP_PORT: int = 587
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
     SMTP_FROM_EMAIL: str = "emergency@safeher.internal"
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+
+    # Resend API
+    RESEND_API_KEY: str | None = None
+
+    # AWS SES v2 (pure stdlib SigV4 signing)
+    AWS_SES_REGION: str | None = None
+    AWS_ACCESS_KEY_ID: str | None = None
+    AWS_SECRET_ACCESS_KEY: str | None = None
 
     # Web Push (VAPID)
     VAPID_PUBLIC_KEY: str | None = None
@@ -111,7 +128,26 @@ class Settings(BaseSettings):
                 raise ValueError("WEBHOOK_SECRET must be overridden with a secure random value in production.")
             if self.DEBUG:
                 raise ValueError("DEBUG must be false in production.")
+            provider = self.EMAIL_PROVIDER.lower()
+            if provider == "smtp" and not self.SMTP_HOST:
+                raise ValueError("SMTP_HOST is required when EMAIL_PROVIDER=smtp in production.")
+            if provider == "resend" and not self.RESEND_API_KEY:
+                raise ValueError("RESEND_API_KEY is required when EMAIL_PROVIDER=resend in production.")
+            if provider == "ses" and not (
+                self.AWS_SES_REGION and self.AWS_ACCESS_KEY_ID and self.AWS_SECRET_ACCESS_KEY
+            ):
+                raise ValueError(
+                    "AWS_SES_REGION, AWS_ACCESS_KEY_ID, and AWS_SECRET_ACCESS_KEY are required when EMAIL_PROVIDER=ses in production."
+                )
         return self
+
+    @property
+    def effective_email_from(self) -> str:
+        return self.EMAIL_FROM_ADDRESS or self.SMTP_FROM_EMAIL
+
+    @property
+    def effective_email_webhook_secret(self) -> str:
+        return self.EMAIL_WEBHOOK_SECRET or self.WEBHOOK_SECRET
 
 
 settings = Settings()

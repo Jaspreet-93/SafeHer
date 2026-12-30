@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 4 Hardening (Emergency Email Service — Module 7)
+- Provider-independent email adapters under `backend/app/integrations/email/` supporting `mock`, `smtp` (stdlib `smtplib` via `asyncio.to_thread`), `resend` (`httpx`), and `ses` (AWS SES v2 `httpx` with pure-stdlib SigV4 signing) — **zero new dependencies**.
+- Responsive, XSS-safe, pixel-free EN/HI/PA email templates (`email_templates.py`) for `sos_alert`, `journey_missed_checkin`, `safety_timer_expired`, `contact_verification`, `auth_verification`, `password_reset`, and `incident_confirmation`.
+- Added `EmailDeliveryLog`, `EmailSuppression`, and `EmailWebhookEvent` models + migration `0008_email_service.py` with idempotency keys, non-SOS rate limiting isolated from `sos_alert`, suppression enforcement, and exponential-backoff retries.
+- Added HMAC-SHA256 verified `POST /api/v1/webhooks/email/events` (syncs `EmergencyNotification`, auto-suppresses hard bounces & complaints) and admin endpoints under `/api/v1/admin/email/*`.
+- Wired `NotificationRouter` to `get_email_provider()` with HTML escaping, localized `GuardianService` email fallback, `EmailMonitoringPanel` inside `AdminDashboardPage`, and `docs/EMAIL_DELIVERABILITY.md` (SPF/DKIM/DMARC guide).
+
 ### Added & Fixed - Standalone Location Sharing Sessions (Module 4) & Live GPS Tracking Fixes
 - Added `LocationSharingSession` and `LocationShareAccessLog` models + migration `0007_location_sharing_sessions.py` with SHA-256 hashed share tokens at rest (raw token shown once), `15m`/`30m`/`1h`/`custom`/`manual` expiry, immediate revoke (`410 Gone`), **Stop All Sharing**, viewer access logging, and explicit `age_seconds` / `is_stale` (>120s) flags.
 - Added standalone API routes under `/api/v1/location/shares/*` and public viewer `GET /api/v1/location/shared/{token}` plus `LocationSharingPanel` (in `Guardian → Live Share`) and standalone `SharedLocationPage` (`/shared/<token>`).

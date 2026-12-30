@@ -54,8 +54,10 @@ class EmailResult(BaseModel):
     success: bool
     provider: str
     message_id: str | None = None
-    status: str = "sent"  # sent, delivered, failed
+    status: str = "sent"  # accepted, sent, delivered, failed
     error_message: str | None = None
+    error_code: str | None = None
+    retryable: bool = True
 
 
 class BaseEmailProvider(ABC):
@@ -68,6 +70,11 @@ class BaseEmailProvider(ABC):
         subject: str,
         html_body: str,
         text_body: str | None = None,
+        *,
+        from_email: str | None = None,
+        reply_to: str | None = None,
+        idempotency_key: str | None = None,
+        headers: dict[str, str] | None = None,
     ) -> EmailResult:
-        """Sends an emergency email alert."""
+        """Sends an emergency or transactional email alert."""
         pass

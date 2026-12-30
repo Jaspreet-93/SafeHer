@@ -1,8 +1,9 @@
+from html import escape
 from typing import Any
 
 from app.core.logging import logger
 from app.integrations.base import BaseEmailProvider, BasePushProvider, BaseSmsProvider
-from app.integrations.mock.email import mock_email_provider
+from app.integrations.email import get_email_provider
 from app.integrations.mock.push import mock_push_provider
 from app.integrations.mock.sms import mock_sms_provider
 from app.integrations.sms.dlt_provider import DLTSmsProvider
@@ -25,7 +26,7 @@ class NotificationRouter:
         self.primary_sms = primary_sms or DLTSmsProvider()
         self.secondary_sms = secondary_sms or mock_sms_provider
         self.push_provider = push_provider or mock_push_provider
-        self.email_provider = email_provider or mock_email_provider
+        self.email_provider = email_provider or get_email_provider()
 
     async def dispatch_alert(
         self,
@@ -33,6 +34,10 @@ class NotificationRouter:
         message: str,
         recipient_email: str | None = None,
         dlt_template_id: str | None = None,
+        *,
+        email_subject: str | None = None,
+        email_html_body: str | None = None,
+        email_headers: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         """
         Dispatches emergency alert with automated multi-tier failover.
@@ -84,11 +89,16 @@ class NotificationRouter:
 
         # Tier 3: Email Fallback (if email provided)
         if recipient_email:
+            safe_html = email_html_body or f"<p>{escape(message)}</p>"
+            extra_kwargs: dict[str, Any] = {}
+            if email_headers:
+                extra_kwargs["headers"] = email_headers
             res_email = await self.email_provider.send_email(
                 to_email=recipient_email,
-                subject="URGENT: SafeHer Emergency SOS Alert",
-                html_body=f"<p>{message}</p>",
+                subject=email_subject or "URGENT: SafeHer Emergency SOS Alert",
+                html_body=safe_html,
                 text_body=message,
+                **extra_kwargs,
             )
             dispatch_trail.append({"tier": 3, "channel": "email_fallback", "result": res_email.model_dump()})
             if res_email.success:

@@ -29,6 +29,7 @@ from app.models.community import (  # noqa: F401
 )
 from app.models.consent import ConsentRecord  # noqa: F401
 from app.models.contact import EmergencyContact  # noqa: F401
+from app.models.email import EmailDeliveryLog, EmailSuppression, EmailWebhookEvent  # noqa: F401
 from app.models.guardian import (  # noqa: F401
     Journey,
     JourneyCheckin,

@@ -16,6 +16,7 @@ from app.models import (  # noqa: F401
     community,
     consent,
     contact,
+    email,
     guardian,
     incident,
     incident_report,
