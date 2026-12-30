@@ -14,6 +14,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { PoliceHandoffCard } from './PoliceHandoffCard';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOfflineOutbox } from '../../hooks/useOfflineOutbox';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
@@ -408,6 +409,15 @@ export const SOSControl: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Nearest Verified Police Station / 112 Handoff (honest: never claims auto-dispatch) */}
+          <PoliceHandoffCard
+            latitude={geo.latitude ?? incidentData?.latitude}
+            longitude={geo.longitude ?? incidentData?.longitude}
+            accuracyMeters={geo.accuracy ?? incidentData?.accuracy_meters}
+            trackingUrl={trackingUrl}
+            locationTimestamp={incidentData?.location_timestamp}
+          />
 
           {/* Delivery Receipts per Contact */}
           <div className="space-y-3">
