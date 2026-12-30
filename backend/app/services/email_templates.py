@@ -46,23 +46,23 @@ def _format_human_timestamp(raw_ts: Any) -> tuple[str, str]:
 
 
 def _summary_card_html(rows: list[tuple[str, str]]) -> str:
-    """Renders a clean, email-client-safe key/value summary card."""
+    """Renders a mobile-first stacked key/value summary card (zero cramped 2-column wrapping)."""
     trs = []
     for idx, (label, value_html) in enumerate(rows):
         border_top = "border-top:1px solid #e2e8f0;" if idx > 0 else ""
         trs.append(
             f'<tr>'
-            f'<td style="{border_top}padding:10px 14px;width:128px;vertical-align:top;'
-            f'font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;">'
-            f'{escape(label)}</td>'
-            f'<td style="{border_top}padding:10px 14px;vertical-align:top;'
-            f'font-size:14px;line-height:1.45;color:#0f172a;">'
-            f'{value_html}</td>'
+            f'<td style="{border_top}padding:11px 16px;">'
+            f'<div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#64748b;margin-bottom:3px;">'
+            f'{escape(label)}</div>'
+            f'<div style="font-size:14px;line-height:1.45;color:#0f172a;word-break:break-word;">'
+            f'{value_html}</div>'
+            f'</td>'
             f'</tr>'
         )
     return (
         '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
-        'style="margin:14px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;border-collapse:separate;overflow:hidden;">'
+        'style="margin:12px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;border-collapse:separate;overflow:hidden;">'
         f'{"".join(trs)}</table>'
     )
 
@@ -114,44 +114,57 @@ def _wrap_html(
     cta_block = ""
     if cta_label and safe_cta_url:
         cta_block = (
-            f'<p style="margin:20px 0;">'
+            '<div style="margin:14px 0 8px 0;">'
             f'<a href="{safe_cta_url}" '
-            f'style="display:inline-block;background:{accent};color:#ffffff;text-decoration:none;'
-            f'font-weight:700;padding:12px 20px;border-radius:8px;font-size:15px;">'
-            f"{escape(cta_label)}</a></p>"
+            f'style="display:block;text-align:center;background:{accent};color:#ffffff;text-decoration:none;'
+            'font-weight:700;padding:13px 18px;border-radius:10px;font-size:14px;letter-spacing:0.01em;">'
+            f"{escape(cta_label)}</a></div>"
         )
 
     call_112_block = ""
     if show_112:
         call_label = {
-            "en": "Call 112 (Emergency Services — India)",
-            "hi": "112 पर कॉल करें (आपातकालीन सेवाएं — भारत)",
-            "pa": "112 'ਤੇ ਕਾਲ ਕਰੋ (ਐਮਰਜੈਂਸੀ ਸੇਵਾਵਾਂ — ਭਾਰਤ)",
+            "en": "Call 112 · Emergency Services (India)",
+            "hi": "112 पर कॉल करें · आपातकालीन सेवाएं",
+            "pa": "112 'ਤੇ ਕਾਲ ਕਰੋ · ਐਮਰਜੈਂਸੀ ਸੇਵਾਵਾਂ",
         }[lang]
         call_112_block = (
-            '<div style="margin:20px 0 8px 0;padding:12px;border-radius:8px;'
-            'background:#fef2f2;border:1px solid #fecaca;">'
-            '<a href="tel:112" style="color:#b91c1c;font-weight:700;text-decoration:none;font-size:15px;">'
+            '<div style="margin:10px 0 6px 0;">'
+            '<a href="tel:112" '
+            'style="display:block;text-align:center;padding:13px 18px;border-radius:10px;'
+            'background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:800;'
+            'text-decoration:none;font-size:14px;letter-spacing:0.01em;">'
             f"{escape(call_label)}</a></div>"
         )
+
+    header_bg = (
+        f"linear-gradient(135deg,{accent} 0%,#7f1d1d 100%)"
+        if accent == "#dc2626"
+        else f"linear-gradient(135deg,{accent} 0%,#065f46 100%)"
+        if accent == "#059669"
+        else f"linear-gradient(135deg,{accent} 0%,#92400e 100%)"
+        if accent == "#d97706"
+        else accent
+    )
 
     # Zero external images or tracking pixels for recipient privacy and fast loading
     return (
         f'<!DOCTYPE html><html lang="{lang}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f"<title>{escape(heading)}</title></head>"
-        '<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;">'
-        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:16px 8px;">'
+        '<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;-webkit-font-smoothing:antialiased;">'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:14px 10px;">'
         '<tr><td align="center">'
-        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">'
-        f'<tr><td style="background:{accent};color:#ffffff;padding:16px 24px;">'
-        f'<div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;opacity:0.9;">{escape(badge)}</div>'
-        f'<h1 style="margin:6px 0 0 0;font-size:20px;line-height:1.3;">{escape(heading)}</h1>'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;">'
+        f'<tr><td style="background:{accent};background-image:{header_bg};color:#ffffff;padding:20px 20px 18px 20px;">'
+        '<div style="display:inline-block;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,0.2);'
+        f'font-size:10px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#ffffff;">&#9679;&nbsp;{escape(badge)}</div>'
+        f'<h1 style="margin:10px 0 0 0;font-size:21px;line-height:1.25;font-weight:800;letter-spacing:-0.01em;color:#ffffff;">{escape(heading)}</h1>'
         "</td></tr>"
-        '<tr><td style="padding:24px;font-size:15px;line-height:1.55;">'
+        '<tr><td style="padding:16px 18px 20px 18px;font-size:14px;line-height:1.5;">'
         f"{body_html}{cta_block}{call_112_block}"
-        f'<hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 12px 0;">'
-        f'<p style="margin:0;font-size:12px;color:#64748b;line-height:1.45;">{escape(footer_note)}</p>'
+        '<div style="border-top:1px solid #e2e8f0;margin:18px 0 12px 0;"></div>'
+        f'<p style="margin:0;font-size:11px;color:#64748b;line-height:1.5;">{escape(footer_note)}</p>'
         "</td></tr></table></td></tr></table></body></html>"
     )
 
@@ -180,9 +193,6 @@ def render_email_template(
         raw_name = str(context.get("user_name") or "A SafeHer user")
         raw_loc_ts = context.get("location_timestamp")
         ts_primary, ts_utc = _format_human_timestamp(raw_loc_ts)
-        ts_html = f"<strong>{escape(ts_primary)}</strong>" + (
-            f' <span style="color:#64748b;font-size:12px;">({escape(ts_utc)})</span>' if ts_utc else ""
-        )
         ref_short, ref_full = _format_incident_ref(context.get("incident_id"))
         accuracy = context.get("accuracy_meters")
         acc_str = f"±{int(accuracy)}m" if accuracy is not None else ""
@@ -205,76 +215,118 @@ def render_email_template(
         }[lang]
 
         summary_rows: list[tuple[str, str]] = [
-            ("Person", f"<strong>{_esc(raw_name)}</strong>"),
+            ("Person", f'<strong style="font-size:15px;">{_esc(raw_name)}</strong>'),
         ]
         if ref_full != "N/A":
             summary_rows.append(
                 (
                     "Incident Ref",
-                    f'<strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;">{escape(ref_short)}</strong>'
-                    f'<br><span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#64748b;">{escape(ref_full)}</span>',
+                    f'<strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;letter-spacing:0.03em;">{escape(ref_short)}</strong>'
+                    f'<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#64748b;margin-top:2px;word-break:break-all;">{escape(ref_full)}</div>',
                 )
             )
-        summary_rows.append(("Recorded", ts_html + (f" · {escape(acc_str)}" if acc_str else "")))
-        loc_lines = (
-            _summary_card_html(summary_rows)
-            + f'<p style="margin:6px 0 14px 0;font-size:13px;color:{"#b45309" if is_stale else "#475569"};">{escape(stale_note)}</p>'
+        meta_parts = [p for p in (ts_utc, f"Accuracy {acc_str}" if acc_str else "") if p]
+        summary_rows.append(
+            (
+                "Recorded",
+                f'<strong style="font-size:15px;">{escape(ts_primary)}</strong>'
+                + (
+                    f'<div style="font-size:12px;color:#64748b;margin-top:2px;">{escape("  ·  ".join(meta_parts))}</div>'
+                    if meta_parts
+                    else ""
+                ),
+            )
         )
+        loc_lines = _summary_card_html(summary_rows)
+        if is_stale:
+            loc_lines += (
+                '<div style="margin:10px 0 12px 0;padding:10px 14px;border-radius:10px;'
+                'background:#fffbeb;border:1px solid #fcd34d;font-size:12px;color:#92400e;">'
+                f'<strong>Heads up:</strong> {escape(stale_note)}</div>'
+            )
 
         # Optional voluntary person & family emergency contact details (HTML-escaped)
-        person_bits: list[str] = []
+        person_rows: list[tuple[str, str]] = []
         person_text_bits: list[str] = []
         if context.get("user_phone"):
-            person_bits.append(f"<strong>Phone:</strong> {_esc(context.get('user_phone'))}")
-            person_text_bits.append(f"Phone: {context.get('user_phone')}")
+            raw_phone = str(context.get("user_phone"))
+            tel_href = _safe_url(f"tel:{''.join(ch for ch in raw_phone if ch.isdigit() or ch == '+')}")
+            phone_html = (
+                f'<a href="{tel_href}" style="color:#0284c7;text-decoration:none;font-weight:700;">{escape(raw_phone)}</a>'
+                if tel_href
+                else f"<strong>{escape(raw_phone)}</strong>"
+            )
+            person_rows.append(("Phone", phone_html))
+            person_text_bits.append(f"Phone: {raw_phone}")
         if context.get("blood_group"):
-            person_bits.append(f"<strong>Blood Group:</strong> {_esc(context.get('blood_group'))}")
+            person_rows.append(("Blood Group", f"<strong>{_esc(context.get('blood_group'))}</strong>"))
             person_text_bits.append(f"Blood Group: {context.get('blood_group')}")
         if context.get("emergency_notes"):
-            person_bits.append(f"<strong>Medical / Safety Notes:</strong> {_esc(context.get('emergency_notes'))}")
+            person_rows.append(("Medical / Safety Notes", _esc(context.get("emergency_notes"))))
             person_text_bits.append(f"Medical / Safety Notes: {context.get('emergency_notes')}")
-        if person_bits:
-            loc_lines += (
-                '<div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
-                '<div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">Person Info</div>'
-                f"{'<br>'.join(person_bits)}</div>"
-            )
+        if person_rows:
+            loc_lines += _summary_card_html(person_rows)
 
         family_contacts = context.get("family_contacts") or []
         family_text_lines: list[str] = []
         if family_contacts:
-            rows_html = []
-            for fc in family_contacts:
+            contact_cards: list[str] = []
+            for idx, fc in enumerate(family_contacts):
                 cname = _esc(fc.get("name"), "Contact")
-                crel = _esc(fc.get("relationship"), "")
-                cphone = _esc(fc.get("phone_number"), "")
-                cemail = _esc(fc.get("email"), "")
-                meta = ", ".join(p for p in (crel, cphone, cemail) if p)
-                rows_html.append(f'<li style="margin:3px 0;"><strong>{cname}</strong>{f" — {meta}" if meta else ""}</li>')
+                crel_raw = str(fc.get("relationship") or "").strip()
+                crel_pill = (
+                    f' <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;'
+                    f'font-weight:700;text-transform:uppercase;letter-spacing:0.04em;background:#e2e8f0;color:#475569;vertical-align:middle;">{escape(crel_raw)}</span>'
+                    if crel_raw
+                    else ""
+                )
+                cphone_raw = str(fc.get("phone_number") or "").strip()
+                cphone_html = ""
+                if cphone_raw:
+                    ctel = _safe_url(f"tel:{''.join(ch for ch in cphone_raw if ch.isdigit() or ch == '+')}")
+                    cphone_html = (
+                        f'<a href="{ctel}" style="color:#0284c7;text-decoration:none;font-weight:600;font-size:13px;">{escape(cphone_raw)}</a>'
+                        if ctel
+                        else f'<span style="font-size:13px;color:#334155;">{escape(cphone_raw)}</span>'
+                    )
+                cemail_raw = str(fc.get("email") or "").strip()
+                cemail_html = (
+                    f'<div style="font-size:12px;color:#64748b;margin-top:2px;word-break:break-all;">{escape(cemail_raw)}</div>'
+                    if cemail_raw
+                    else ""
+                )
+                divider = "border-top:1px solid #e2e8f0;margin-top:8px;padding-top:8px;" if idx > 0 else ""
+                contact_cards.append(
+                    f'<div style="{divider}">'
+                    f'<div style="font-size:14px;font-weight:700;color:#0f172a;">{cname}{crel_pill}</div>'
+                    + (f'<div style="margin-top:3px;">{cphone_html}</div>' if cphone_html else "")
+                    + cemail_html
+                    + "</div>"
+                )
                 family_text_lines.append(
-                    f"- {fc.get('name') or 'Contact'} ({fc.get('relationship') or ''}): {fc.get('phone_number') or ''} {fc.get('email') or ''}".strip()
+                    f"- {fc.get('name') or 'Contact'} ({crel_raw}): {cphone_raw} {cemail_raw}".strip()
                 )
             loc_lines += (
-                '<div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
-                '<div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">Family / Emergency Contacts</div>'
-                f'<ul style="margin:0;padding-left:18px;">{"".join(rows_html)}</ul></div>'
+                '<div style="margin:12px 0;padding:12px 16px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">'
+                '<div style="font-size:10px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#64748b;margin-bottom:8px;">Family / Emergency Contacts</div>'
+                f'{"".join(contact_cards)}</div>'
             )
 
         if track_url or maps_url:
-            links_html = []
+            btn_parts = []
             if track_url:
-                links_html.append(
-                    f'<a href="{track_url}" style="display:inline-block;margin:4px 8px 4px 0;padding:9px 14px;'
-                    'background:#0f172a;color:#ffffff;text-decoration:none;font-weight:600;font-size:13px;border-radius:8px;">'
+                btn_parts.append(
+                    f'<a href="{track_url}" style="display:block;text-align:center;margin:8px 0;padding:13px 18px;'
+                    'background:#0f172a;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;border-radius:10px;">'
                     'Open Live Tracking</a>'
                 )
             if maps_url:
-                links_html.append(
-                    f'<a href="{maps_url}" style="display:inline-block;margin:4px 0;padding:9px 14px;'
-                    'background:#e0f2fe;color:#0369a1;text-decoration:none;font-weight:600;font-size:13px;border-radius:8px;border:1px solid #bae6fd;">'
-                    'Open in Maps</a>'
+                btn_parts.append(
+                    f'<a href="{maps_url}" style="display:block;text-align:center;margin:8px 0;padding:12px 18px;'
+                    'background:#e0f2fe;color:#0369a1;text-decoration:none;font-weight:700;font-size:14px;border-radius:10px;border:1px solid #bae6fd;">'
+                    'Open in Google Maps</a>'
                 )
-            loc_lines += f'<p style="margin:14px 0 6px 0;">{"".join(links_html)}</p>'
+            loc_lines += f'<div style="margin:14px 0 6px 0;">{"".join(btn_parts)}</div>'
 
         html = _wrap_html(
             lang=lang,
