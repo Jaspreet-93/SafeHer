@@ -90,7 +90,9 @@ export const MainContent: React.FC = () => {
             </button>
           </div>
         )}
-        {currentView === 'home' && <HomePage />}
+        {currentView === 'home' && (
+          <HomePage onNavigate={(view) => setCurrentView(view)} />
+        )}
         {currentView === 'auth' && <AuthPage onSuccess={() => setCurrentView('home')} />}
         {currentView === 'profile' && <ProfilePage />}
         {currentView === 'guardian' && <GuardianPage />}

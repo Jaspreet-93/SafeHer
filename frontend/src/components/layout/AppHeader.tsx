@@ -42,7 +42,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
                 {environment}
               </span>
             </div>
-            <p className="text-xs text-slate-500 hidden sm:block">Privacy-First Women Safety Platform</p>
+            <p className="text-xs text-slate-500 hidden sm:block">Road &amp; Travel Safety for Girls &amp; Women</p>
           </div>
         </div>
 
@@ -71,7 +71,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             }`}
           >
             <Route className="w-4 h-4" />
-            <span className="hidden sm:inline">Guardian</span>
+            <span className="hidden sm:inline">Trip Guardian</span>
           </button>
 
           <button
@@ -141,7 +141,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             </button>
           )}
 
-          {isAuthenticated && (
+          {(user?.role === 'admin' || user?.role === 'org_admin' || user?.role === 'coordinator') && (
             <button
               type="button"
               onClick={() => onNavigate('org')}

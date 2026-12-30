@@ -1,7 +1,7 @@
 # SafeHer 🛡️
 
-**A Scalable, Privacy-First Women Safety Ecosystem**  
-*Empowering individuals, connecting communities, and protecting institutions.*
+**A Privacy-First Road & Travel Safety Platform for Girls and Women**  
+*Helping girls and women travel safely on roads with one-tap SOS & `112`, live trip check-ins, revocable location sharing, nearby police/hospital discovery, route comparisons, and anonymous road-hazard reporting.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python: 3.10 | 3.12](https://img.shields.io/badge/Python-3.10%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://python.org)

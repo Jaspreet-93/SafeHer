@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../config/api';
 import {
   Navigation,
-  Users,
-  Building2,
-  CheckCircle2,
+  Route,
+  Compass,
+  MapPin,
+  Share2,
+  ShieldAlert,
   Activity,
   Server,
   Database,
@@ -15,7 +17,11 @@ import { HealthStatus } from '../types';
 import { SOSControl } from '../features/emergency/SOSControl';
 import { ContactManager } from '../features/contacts/ContactManager';
 
-export const HomePage: React.FC = () => {
+interface HomePageProps {
+  onNavigate?: (view: 'guardian' | 'routes' | 'places' | 'community') => void;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -52,59 +58,90 @@ export const HomePage: React.FC = () => {
       {/* Smart SOS Core Section */}
       <SOSControl />
 
+      {/* Road & Commute Quick Actions */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate?.('guardian')}
+          className="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-rose-300 shadow-sm space-y-2 transition-all cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
+            <Route className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">Start a Trip</h2>
+          <p className="text-xs text-slate-600">
+            Track walking, cab, or bus commutes with timed check-ins and missed-check-in warnings.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate?.('routes')}
+          className="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-sky-300 shadow-sm space-y-2 transition-all cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center">
+            <Compass className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">Compare Routes</h2>
+          <p className="text-xs text-slate-600">
+            See verified police stations, hospitals, and fuzzed road-hazard reports along alternate paths.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate?.('guardian')}
+          className="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-emerald-300 shadow-sm space-y-2 transition-all cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <Share2 className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">Share Live Link</h2>
+          <p className="text-xs text-slate-600">
+            Create a temporary, revocable link (15m, 30m, 1h, or manual stop) with accuracy &amp; timestamp.
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate?.('places')}
+          className="text-left bg-white p-5 rounded-xl border border-slate-200 hover:border-amber-300 shadow-sm space-y-2 transition-all cursor-pointer"
+        >
+          <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <MapPin className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-slate-900">Nearest Police &amp; Hospitals</h2>
+          <p className="text-xs text-slate-600">
+            Find nearby stations, hospitals, and pharmacies via verified records and OpenStreetMap.
+          </p>
+        </button>
+      </section>
+
+      {/* Road-Safety Community Banner */}
+      <section className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
+            <ShieldAlert className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">Report Road Hazards Anonymously</h2>
+            <p className="text-xs text-slate-600">
+              Flag dark streetlights, unsafe bus stops, damaged roads, transport issues, or harassment — reporter identities stay private and sensitive locations are fuzzed.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => onNavigate?.('community')}
+          className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+        >
+          <Navigation className="w-3.5 h-3.5" />
+          <span>Open Road Reports</span>
+        </button>
+      </section>
+
       {/* Trusted Contacts Management Section */}
       <ContactManager />
-
-      {/* Product Pillars Grid */}
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* SafeHer Personal */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <div className="w-10 h-10 rounded-lg bg-pink-100 text-brand-600 flex items-center justify-center font-bold">
-            <Navigation className="w-5 h-5" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">SafeHer Personal</h2>
-          <p className="text-sm text-slate-600">
-            Smart SOS with client-side offline outbox, trusted contacts escalation, and grace countdown cancellation.
-          </p>
-          <div className="pt-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Phase 2 Core Active
-            </span>
-          </div>
-        </div>
-
-        {/* SafeHer Community */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center font-bold">
-            <Users className="w-5 h-5" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">SafeHer Community</h2>
-          <p className="text-sm text-slate-600">
-            Crowdsourced safety reporting with automatic spatial fuzzing (100–300m) and complete reporter pseudonymization.
-          </p>
-          <div className="pt-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">
-              Phase 6 Target
-            </span>
-          </div>
-        </div>
-
-        {/* SafeHer Organization */}
-        <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-3">
-          <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-            <Building2 className="w-5 h-5" />
-          </div>
-          <h2 className="text-lg font-bold text-slate-900">SafeHer Organization</h2>
-          <p className="text-sm text-slate-600">
-            Multi-tenant campus safety dashboard with PostgreSQL RLS, emergency escalation, and aggregate-only analytics ($k \ge 5$).
-          </p>
-          <div className="pt-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full">
-              Phase 8 Target
-            </span>
-          </div>
-        </div>
-      </section>
 
       {/* System Health & Architecture Status */}
       <section className="bg-slate-900 text-white p-6 sm:p-8 rounded-2xl shadow-md space-y-6">
@@ -131,7 +168,7 @@ export const HomePage: React.FC = () => {
               <span>FastAPI Engine</span>
             </div>
             <p className="text-lg font-bold text-white">v0.1.0</p>
-            <span className="text-[10px] text-emerald-400">Phase 2 Backend Online</span>
+            <span className="text-[10px] text-emerald-400">All Core APIs Online</span>
           </div>
 
           <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
@@ -146,10 +183,10 @@ export const HomePage: React.FC = () => {
           <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
             <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
               <Radio className="w-4 h-4 text-amber-400" />
-              <span>SMS Gateway</span>
+              <span>Notifications</span>
             </div>
             <p className="text-lg font-bold text-amber-400">{health?.integrations?.sms || '[MOCK]'}</p>
-            <span className="text-[10px] text-slate-400">DLT Mock Adapter Active</span>
+            <span className="text-[10px] text-slate-400">SMS / Email / Push Adapters</span>
           </div>
 
           <div className="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
@@ -158,7 +195,7 @@ export const HomePage: React.FC = () => {
               <span>Direct Emergency</span>
             </div>
             <p className="text-lg font-bold text-emerald-400">Dial 112</p>
-            <span className="text-[10px] text-slate-400">National ERSS</span>
+            <span className="text-[10px] text-slate-400">National ERSS (India)</span>
           </div>
         </div>
       </section>
