@@ -208,6 +208,7 @@ class IncidentService:
             triggering_email=user.email,
             template_key="sos_alert",
             context={
+                "incident_id": str(incident.id),
                 "user_name": user_display_name,
                 "user_phone": loaded_user.phone_number if loaded_user else user.phone_number,
                 "blood_group": (

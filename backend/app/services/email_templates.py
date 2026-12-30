@@ -1,8 +1,70 @@
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from html import escape
 from typing import Any
 
 SUPPORTED_EMAIL_LANGUAGES = ("en", "hi", "pa")
+_IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def _format_incident_ref(incident_id: Any) -> tuple[str, str]:
+    """Returns (short_ref, full_id) for crisp scanning on alerts and phone calls."""
+    if not incident_id:
+        return ("N/A", "N/A")
+    full = str(incident_id).strip()
+    if not full:
+        return ("N/A", "N/A")
+    short = f"#{full.split('-')[0].upper()}" if len(full) >= 8 else f"#{full.upper()}"
+    return (short, full)
+
+
+def _format_human_timestamp(raw_ts: Any) -> tuple[str, str]:
+    """
+    Formats an ISO timestamp into readable IST + concise UTC subtitle.
+    Returns (primary_display, secondary_utc). Falls back gracefully on non-ISO input.
+    """
+    if not raw_ts:
+        return ("Unknown", "")
+    raw = str(raw_ts).strip()
+    if not raw:
+        return ("Unknown", "")
+    try:
+        iso_candidate = raw[:-1] + "+00:00" if raw.endswith("Z") else raw
+        dt = datetime.fromisoformat(iso_candidate)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_utc = dt.astimezone(timezone.utc)
+        dt_ist = dt.astimezone(_IST)
+        # Cross-platform 12-hour format without relying on OS-specific %-d/%-I flags
+        hour_12 = dt_ist.hour % 12 or 12
+        am_pm = "AM" if dt_ist.hour < 12 else "PM"
+        primary = f"{dt_ist.day} {dt_ist.strftime('%b %Y')}, {hour_12}:{dt_ist.strftime('%M')} {am_pm} IST"
+        secondary = dt_utc.strftime("%H:%M UTC")
+        return (primary, secondary)
+    except ValueError:
+        return (raw, "")
+
+
+def _summary_card_html(rows: list[tuple[str, str]]) -> str:
+    """Renders a clean, email-client-safe key/value summary card."""
+    trs = []
+    for idx, (label, value_html) in enumerate(rows):
+        border_top = "border-top:1px solid #e2e8f0;" if idx > 0 else ""
+        trs.append(
+            f'<tr>'
+            f'<td style="{border_top}padding:10px 14px;width:128px;vertical-align:top;'
+            f'font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;">'
+            f'{escape(label)}</td>'
+            f'<td style="{border_top}padding:10px 14px;vertical-align:top;'
+            f'font-size:14px;line-height:1.45;color:#0f172a;">'
+            f'{value_html}</td>'
+            f'</tr>'
+        )
+    return (
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" '
+        'style="margin:14px 0;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;border-collapse:separate;overflow:hidden;">'
+        f'{"".join(trs)}</table>'
+    )
 
 
 @dataclass(frozen=True)
@@ -116,18 +178,24 @@ def render_email_template(
 
     if template_key == "sos_alert":
         raw_name = str(context.get("user_name") or "A SafeHer user")
-        loc_time = _esc(context.get("location_timestamp"), "Unknown")
+        raw_loc_ts = context.get("location_timestamp")
+        ts_primary, ts_utc = _format_human_timestamp(raw_loc_ts)
+        ts_html = f"<strong>{escape(ts_primary)}</strong>" + (
+            f' <span style="color:#64748b;font-size:12px;">({escape(ts_utc)})</span>' if ts_utc else ""
+        )
+        ref_short, ref_full = _format_incident_ref(context.get("incident_id"))
         accuracy = context.get("accuracy_meters")
-        acc_str = f" (±{int(accuracy)}m)" if accuracy is not None else ""
+        acc_str = f"±{int(accuracy)}m" if accuracy is not None else ""
+        acc_text_suffix = f" ({acc_str})" if acc_str else ""
         maps_url = _safe_url(context.get("maps_url"))
         track_url = _safe_url(context.get("tracking_url"))
         ack_url = _safe_url(context.get("ack_url"))
         is_stale = bool(context.get("is_stale"))
 
         stale_note = {
-            "en": "Note: This location may be stale and is NOT guaranteed live." if is_stale else "Location recorded at the time shown below.",
-            "hi": "ध्यान दें: यह स्थान पुराना हो सकता है और लाइव होने की गारंटी नहीं है।" if is_stale else "नीचे दिए गए समय पर स्थान दर्ज किया गया।",
-            "pa": "ਧਿਆਨ ਦਿਓ: ਇਹ ਟਿਕਾਣਾ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ ਅਤੇ ਲਾਈਵ ਹੋਣ ਦੀ ਗਾਰੰਟੀ ਨਹੀਂ ਹੈ।" if is_stale else "ਹੇਠਾਂ ਦਿੱਤੇ ਸਮੇਂ 'ਤੇ ਟਿਕਾਣਾ ਦਰਜ ਕੀਤਾ ਗਿਆ।",
+            "en": "Note: This location may be stale and is NOT guaranteed live." if is_stale else "Recorded at the time shown above.",
+            "hi": "ध्यान दें: यह स्थान पुराना हो सकता है और लाइव होने की गारंटी नहीं है।" if is_stale else "ऊपर दिए गए समय पर स्थान दर्ज किया गया।",
+            "pa": "ਧਿਆਨ ਦਿਓ: ਇਹ ਟਿਕਾਣਾ ਪੁਰਾਣਾ ਹੋ ਸਕਦਾ ਹੈ ਅਤੇ ਲਾਈਵ ਹੋਣ ਦੀ ਗਾਰੰਟੀ ਨਹੀਂ ਹੈ।" if is_stale else "ਉੱਪਰ ਦਿੱਤੇ ਸਮੇਂ 'ਤੇ ਟਿਕਾਣਾ ਦਰਜ ਕੀਤਾ ਗਿਆ।",
         }[lang]
 
         copy = {
@@ -136,7 +204,22 @@ def render_email_template(
             "pa": (f"ਜ਼ਰੂਰੀ: SafeHer SOS ਅਲਰਟ — {raw_name}", "ਐਮਰਜੈਂਸੀ SOS", f"{raw_name} ਨੇ SOS ਅਲਰਟ ਸ਼ੁਰੂ ਕੀਤਾ ਹੈ", "ਅਲਰਟ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ"),
         }[lang]
 
-        loc_lines = f"<p><strong>Recorded:</strong> {loc_time}{escape(acc_str)}<br>{escape(stale_note)}</p>"
+        summary_rows: list[tuple[str, str]] = [
+            ("Person", f"<strong>{_esc(raw_name)}</strong>"),
+        ]
+        if ref_full != "N/A":
+            summary_rows.append(
+                (
+                    "Incident Ref",
+                    f'<strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;">{escape(ref_short)}</strong>'
+                    f'<br><span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#64748b;">{escape(ref_full)}</span>',
+                )
+            )
+        summary_rows.append(("Recorded", ts_html + (f" · {escape(acc_str)}" if acc_str else "")))
+        loc_lines = (
+            _summary_card_html(summary_rows)
+            + f'<p style="margin:6px 0 14px 0;font-size:13px;color:{"#b45309" if is_stale else "#475569"};">{escape(stale_note)}</p>'
+        )
 
         # Optional voluntary person & family emergency contact details (HTML-escaped)
         person_bits: list[str] = []
@@ -152,8 +235,8 @@ def render_email_template(
             person_text_bits.append(f"Medical / Safety Notes: {context.get('emergency_notes')}")
         if person_bits:
             loc_lines += (
-                '<div style="margin:12px 0;padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
-                f'<div style="font-weight:700;margin-bottom:4px;color:#0f172a;">Person Info</div>'
+                '<div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
+                '<div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">Person Info</div>'
                 f"{'<br>'.join(person_bits)}</div>"
             )
 
@@ -172,15 +255,26 @@ def render_email_template(
                     f"- {fc.get('name') or 'Contact'} ({fc.get('relationship') or ''}): {fc.get('phone_number') or ''} {fc.get('email') or ''}".strip()
                 )
             loc_lines += (
-                '<div style="margin:12px 0;padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
-                '<div style="font-weight:700;margin-bottom:4px;color:#0f172a;">Family / Emergency Contacts</div>'
+                '<div style="margin:12px 0;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
+                '<div style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:#64748b;margin-bottom:6px;">Family / Emergency Contacts</div>'
                 f'<ul style="margin:0;padding-left:18px;">{"".join(rows_html)}</ul></div>'
             )
 
-        if maps_url:
-            loc_lines += f'<p><a href="{maps_url}" style="color:#0369a1;">Open last known coordinates on map</a></p>'
-        if track_url:
-            loc_lines += f'<p><a href="{track_url}" style="color:#0369a1;">Open SafeHer live tracking page</a></p>'
+        if track_url or maps_url:
+            links_html = []
+            if track_url:
+                links_html.append(
+                    f'<a href="{track_url}" style="display:inline-block;margin:4px 8px 4px 0;padding:9px 14px;'
+                    'background:#0f172a;color:#ffffff;text-decoration:none;font-weight:600;font-size:13px;border-radius:8px;">'
+                    'Open Live Tracking</a>'
+                )
+            if maps_url:
+                links_html.append(
+                    f'<a href="{maps_url}" style="display:inline-block;margin:4px 0;padding:9px 14px;'
+                    'background:#e0f2fe;color:#0369a1;text-decoration:none;font-weight:600;font-size:13px;border-radius:8px;border:1px solid #bae6fd;">'
+                    'Open in Maps</a>'
+                )
+            loc_lines += f'<p style="margin:14px 0 6px 0;">{"".join(links_html)}</p>'
 
         html = _wrap_html(
             lang=lang,
@@ -198,9 +292,12 @@ def render_email_template(
             extra_text += "\nPerson Info:\n" + "\n".join(person_text_bits) + "\n"
         if family_text_lines:
             extra_text += "\nFamily / Emergency Contacts:\n" + "\n".join(family_text_lines) + "\n"
+        ref_text = f"Incident Ref: {ref_short} ({ref_full})\n" if ref_full != "N/A" else ""
+        ts_text = f"{ts_primary} ({ts_utc})" if ts_utc else ts_primary
         text = (
             f"{copy[0]}\n"
-            f"Recorded: {context.get('location_timestamp') or 'Unknown'}{acc_str}\n"
+            f"{ref_text}"
+            f"Recorded: {ts_text}{acc_text_suffix}\n"
             f"{stale_note}\n"
             f"{extra_text}"
             f"Map: {context.get('maps_url') if maps_url else 'Unavailable'}\n"
@@ -215,49 +312,93 @@ def render_email_template(
         notes = _esc(context.get("notes"), "No additional note provided.")
         raw_notes = str(context.get("notes") or "No additional note provided.")
         outcome = str(context.get("outcome") or "marked_safe")
-        ts = _esc(context.get("timestamp"), "Unknown")
-        inc_id = _esc(context.get("incident_id"), "N/A")
+        ts_primary, ts_utc = _format_human_timestamp(context.get("timestamp"))
+        ref_short, ref_full = _format_incident_ref(context.get("incident_id"))
         is_cancelled = outcome == "cancelled"
 
-        copy = {
+        accent = "#d97706" if is_cancelled else "#059669"
+        pill_bg = "#fef3c7" if is_cancelled else "#d1fae5"
+        pill_fg = "#92400e" if is_cancelled else "#065f46"
+        pill_border = "#fcd34d" if is_cancelled else "#6ee7b7"
+
+        labels = {
             "en": (
                 f"SafeHer Update: {raw_name} cancelled active SOS" if is_cancelled else f"SafeHer Update: {raw_name} marked SAFE",
                 "SOS Cancelled" if is_cancelled else "User Marked Safe",
                 f"{raw_name} cancelled the active SOS" if is_cancelled else f"{raw_name} confirmed they are SAFE",
-                f"<p><strong>Status:</strong> {'Cancelled (false alarm / resolved)' if is_cancelled else 'Resolved — user marked I am Safe'}</p>"
-                f"<p><strong>Incident ID:</strong> {inc_id}<br><strong>Updated at:</strong> {ts}<br><strong>Note:</strong> {notes}</p>"
-                "<p>If anything seems unusual, please still check in with them directly.</p>",
+                "CANCELLED · FALSE ALARM" if is_cancelled else "RESOLVED · MARKED SAFE",
+                "Cancelled by user (no longer active)" if is_cancelled else "Resolved — user confirmed they are safe",
+                ("Person", "Status", "Incident Ref", "Updated Time", "Note"),
+                "If anything still seems unusual, please reach out to them directly by phone.",
             ),
             "hi": (
                 f"SafeHer अपडेट: {raw_name} ने सक्रिय SOS रद्द किया" if is_cancelled else f"SafeHer अपडेट: {raw_name} सुरक्षित हैं",
                 "SOS रद्द" if is_cancelled else "उपयोगकर्ता सुरक्षित",
                 f"{raw_name} ने सक्रिय SOS रद्द किया" if is_cancelled else f"{raw_name} ने सुरक्षित होने की पुष्टि की",
-                f"<p><strong>घटना आईडी:</strong> {inc_id}<br><strong>समय:</strong> {ts}<br><strong>नोट:</strong> {notes}</p>",
+                "रद्द · अलर्ट बंद" if is_cancelled else "सुरक्षित · समाप्त",
+                "उपयोगकर्ता द्वारा रद्द किया गया" if is_cancelled else "समाप्त — उपयोगकर्ता ने सुरक्षित होने की पुष्टि की",
+                ("व्यक्ति", "स्थिति", "घटना आईडी", "अपडेट समय", "नोट"),
+                "यदि कुछ भी असामान्य लगे, तो कृपया उनसे सीधे फोन पर संपर्क करें।",
             ),
             "pa": (
                 f"SafeHer ਅੱਪਡੇਟ: {raw_name} ਨੇ SOS ਰੱਦ ਕੀਤਾ" if is_cancelled else f"SafeHer ਅੱਪਡੇਟ: {raw_name} ਸੁਰੱਖਿਅਤ ਹਨ",
                 "SOS ਰੱਦ" if is_cancelled else "ਵਰਤੋਂਕਾਰ ਸੁਰੱਖਿਅਤ",
                 f"{raw_name} ਨੇ SOS ਰੱਦ ਕੀਤਾ" if is_cancelled else f"{raw_name} ਨੇ ਸੁਰੱਖਿਅਤ ਹੋਣ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
-                f"<p><strong>ਘਟਨਾ ਆਈਡੀ:</strong> {inc_id}<br><strong>ਸਮਾਂ:</strong> {ts}<br><strong>ਨੋਟ:</strong> {notes}</p>",
+                "ਰੱਦ · ਅਲਰਟ ਬੰਦ" if is_cancelled else "ਸੁਰੱਖਿਅਤ · ਸਮਾਪਤ",
+                "ਵਰਤੋਂਕਾਰ ਵੱਲੋਂ ਰੱਦ ਕੀਤਾ ਗਿਆ" if is_cancelled else "ਸਮਾਪਤ — ਵਰਤੋਂਕਾਰ ਨੇ ਸੁਰੱਖਿਅਤ ਹੋਣ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
+                ("ਵਿਅਕਤੀ", "ਸਥਿਤੀ", "ਘਟਨਾ ਆਈਡੀ", "ਅੱਪਡੇਟ ਸਮਾਂ", "ਨੋਟ"),
+                "ਜੇ ਕੁਝ ਵੀ ਅਸਾਧਾਰਨ ਲੱਗੇ, ਤਾਂ ਕਿਰਪਾ ਕਰਕੇ ਉਨ੍ਹਾਂ ਨਾਲ ਸਿੱਧਾ ਫ਼ੋਨ 'ਤੇ ਸੰਪਰਕ ਕਰੋ।",
             ),
         }[lang]
+
+        subj, badge, heading, pill_text, status_desc, row_labels, reassurance = labels
+        ts_html = f"<strong>{escape(ts_primary)}</strong>" + (
+            f'<br><span style="color:#64748b;font-size:12px;">{escape(ts_utc)}</span>' if ts_utc else ""
+        )
+        ref_html = (
+            f'<strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;letter-spacing:0.03em;">{escape(ref_short)}</strong>'
+            + (
+                f'<br><span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#64748b;">{escape(ref_full)}</span>'
+                if ref_full != "N/A"
+                else ""
+            )
+        )
+        body_html = (
+            f'<div style="margin:0 0 14px 0;">'
+            f'<span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;'
+            f'letter-spacing:0.05em;background:{pill_bg};color:{pill_fg};border:1px solid {pill_border};">'
+            f'{escape(pill_text)}</span></div>'
+            + _summary_card_html(
+                [
+                    (row_labels[0], f"<strong>{_esc(raw_name)}</strong>"),
+                    (row_labels[1], escape(status_desc)),
+                    (row_labels[2], ref_html),
+                    (row_labels[3], ts_html),
+                    (row_labels[4], notes),
+                ]
+            )
+            + '<div style="margin:14px 0 4px 0;padding:12px 14px;border-radius:8px;background:#f0fdf4;border:1px solid #bbf7d0;'
+            f'font-size:13px;color:#166534;">{escape(reassurance)}</div>'
+        )
         html = _wrap_html(
             lang=lang,
-            accent="#059669",
-            badge=copy[1],
-            heading=copy[2],
-            body_html=copy[3],
+            accent=accent,
+            badge=badge,
+            heading=heading,
+            body_html=body_html,
             show_112=False,
             footer_note=footer,
         )
+        ts_text = f"{ts_primary} ({ts_utc})" if ts_utc else ts_primary
         text = (
-            f"{copy[0]}\n"
-            f"Incident ID: {context.get('incident_id') or 'N/A'}\n"
-            f"Updated at: {context.get('timestamp') or 'Unknown'}\n"
-            f"Note: {raw_notes}\n"
-            "If anything seems unusual, please check in with them directly."
+            f"{subj}\n"
+            f"Status: {status_desc}\n"
+            f"Incident Ref: {ref_short} ({ref_full})\n"
+            f"Updated Time: {ts_text}\n"
+            f"Note: {raw_notes}\n\n"
+            f"{reassurance}"
         )
-        return RenderedEmail("sos_safe_update", lang, copy[0], html, text)
+        return RenderedEmail("sos_safe_update", lang, subj, html, text)
 
     if template_key == "journey_missed_checkin":
         raw_title = str(context.get("journey_title") or "Journey")

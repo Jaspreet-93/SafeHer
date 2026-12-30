@@ -10,6 +10,7 @@ ALL_TEMPLATES = [
     ("auth_verification", {"action_url": "https://safeher.example/verify?t=abc", "expires_in": "30 minutes"}),
     ("password_reset", {"action_url": "https://safeher.example/reset?t=xyz", "expires_in": "15 minutes"}),
     ("incident_confirmation", {"report_reference": "INC-2026-0001"}),
+    ("sos_safe_update", {"user_name": "Jaspreet", "incident_id": "6fb66a2f-6fd6-431b-8c15-9217ab74f10f", "timestamp": "2026-12-30T17:29:07.523867+00:00", "notes": "User verified safety.", "outcome": "marked_safe"}),
 ]
 
 
@@ -64,3 +65,36 @@ def test_journey_and_timer_explicit_warning_wording():
     t = render_email_template("safety_timer_expired", {"timer_label": "Walk"}, language="en")
     assert "warning signal, not proof of an emergency" in j.html_body.lower()
     assert "warning signal, not proof of an emergency" in t.html_body.lower()
+
+
+def test_sos_safe_update_formats_ref_id_and_readable_ist_timestamp():
+    safe = render_email_template(
+        "sos_safe_update",
+        {
+            "user_name": "Jaspreet",
+            "incident_id": "6fb66a2f-6fd6-431b-8c15-9217ab74f10f",
+            "timestamp": "2026-12-30T17:29:07.523867+00:00",
+            "notes": "User verified safety.",
+            "outcome": "marked_safe",
+        },
+        language="en",
+    )
+    assert "#6FB66A2F" in safe.html_body
+    assert "6fb66a2f-6fd6-431b-8c15-9217ab74f10f" in safe.html_body
+    assert "30 Dec 2026, 10:59 PM IST" in safe.html_body
+    assert "17:29 UTC" in safe.html_body
+    assert "RESOLVED · MARKED SAFE" in safe.html_body
+    assert "#6FB66A2F" in safe.text_body
+    assert "30 Dec 2026, 10:59 PM IST" in safe.text_body
+
+    cancelled = render_email_template(
+        "sos_safe_update",
+        {
+            "user_name": "Jaspreet",
+            "incident_id": "6fb66a2f-6fd6-431b-8c15-9217ab74f10f",
+            "timestamp": "2026-12-30T17:29:07+00:00",
+            "outcome": "cancelled",
+        },
+        language="en",
+    )
+    assert "CANCELLED · FALSE ALARM" in cancelled.html_body
