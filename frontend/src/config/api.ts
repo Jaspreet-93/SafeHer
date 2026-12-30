@@ -24,3 +24,9 @@ export function sanitizeTelHref(phone: string | null | undefined): string {
   if (!phone) return '';
   return phone.replace(/[^\d+\-\s()]/g, '');
 }
+
+/** Parses ISO timestamps, treating timezone-less strings (e.g. SQLite UTC) as UTC. */
+export function parseUtcDate(iso: string): Date {
+  const normalized = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
+  return new Date(normalized);
+}

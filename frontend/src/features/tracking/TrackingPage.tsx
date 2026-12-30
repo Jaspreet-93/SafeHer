@@ -16,7 +16,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { LiveTrackingMap, TrailPoint } from './LiveTrackingMap';
-import { API_BASE_URL as API_BASE } from '../../config/api';
+import { API_BASE_URL as API_BASE, parseUtcDate } from '../../config/api';
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -131,7 +131,7 @@ export const TrackingPage: React.FC = () => {
   // Derived state
   const latestPoint = trail[trail.length - 1] ?? null;
   const ageSeconds = latestPoint
-    ? Math.max(0, Math.floor((nowMs - new Date(latestPoint.recorded_at).getTime()) / 1000))
+    ? Math.max(0, Math.floor((nowMs - parseUtcDate(latestPoint.recorded_at).getTime()) / 1000))
     : null;
   const isStale = ageSeconds != null && ageSeconds > 120;
   const googleMapsUrl = latestPoint
@@ -214,7 +214,7 @@ export const TrackingPage: React.FC = () => {
             <AlertTriangle className="w-4 h-4 shrink-0 text-amber-300" />
             <span>
               <strong>Stale location:</strong> Last GPS update was recorded {ageSeconds}s ago
-              ({new Date(latestPoint.recorded_at).toLocaleTimeString()}). This is NOT guaranteed to be live.
+              ({parseUtcDate(latestPoint.recorded_at).toLocaleTimeString()}). This is NOT guaranteed to be live.
             </span>
           </div>
         </div>
@@ -227,7 +227,7 @@ export const TrackingPage: React.FC = () => {
 
       {/* Map */}
       <div className="flex-1 p-4">
-        <div className="max-w-4xl mx-auto h-full" style={{ minHeight: '480px' }}>
+        <div className="max-w-4xl mx-auto w-full" style={{ height: '65vh', minHeight: '480px' }}>
           {trail.length > 0 ? (
             <LiveTrackingMap
               trail={trail}

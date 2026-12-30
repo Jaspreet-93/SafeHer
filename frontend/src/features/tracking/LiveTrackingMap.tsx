@@ -6,7 +6,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { escapeHtml } from '../../config/api';
+import { escapeHtml, parseUtcDate } from '../../config/api';
 
 export interface TrailPoint {
   id: string;
@@ -71,7 +71,12 @@ export const LiveTrackingMap: React.FC<LiveTrackingMapProps> = ({
 
     leafletMap.current = map;
 
+    const resizeTimer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 100);
+
     return () => {
+      window.clearTimeout(resizeTimer);
       map.remove();
       leafletMap.current = null;
     };
@@ -107,12 +112,13 @@ export const LiveTrackingMap: React.FC<LiveTrackingMapProps> = ({
       }).addTo(map);
 
       if (isLatest) {
+        const recordedDate = parseUtcDate(point.recorded_at);
         const ageSec = Math.max(
           0,
-          Math.floor((Date.now() - new Date(point.recorded_at).getTime()) / 1000)
+          Math.floor((Date.now() - recordedDate.getTime()) / 1000)
         );
         const isStale = ageSec > 120;
-        const timeStr = escapeHtml(new Date(point.recorded_at).toLocaleTimeString());
+        const timeStr = escapeHtml(recordedDate.toLocaleTimeString());
         const accStr =
           point.accuracy_metres != null
             ? `±${Math.round(point.accuracy_metres)}m accuracy`
@@ -146,8 +152,11 @@ export const LiveTrackingMap: React.FC<LiveTrackingMapProps> = ({
     : '#dc2626';
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      <div ref={mapRef} style={{ width: '100%', height: '100%', borderRadius: '16px' }} />
+    <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: '460px' }}>
+      <div
+        ref={mapRef}
+        style={{ width: '100%', height: '100%', minHeight: '460px', borderRadius: '16px' }}
+      />
 
       {/* Safety Score HUD */}
       {safetyScore != null && (

@@ -12,7 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -164,10 +165,14 @@ async def stream_location_sse(
     if not _valid_share_token(incident, share_token):
         raise HTTPException(status_code=403, detail="Valid share_token required.")
 
-    # Capture bind and release the request-scoped session before entering the long-lived SSE loop
-    bind = db.get_bind()
+    # Capture the underlying Engine (AsyncSession.get_bind() returns a sync Engine/Connection)
+    # and release the request-scoped session before entering the long-lived SSE loop.
+    raw_bind = db.get_bind()
+    sync_engine = raw_bind.engine if isinstance(raw_bind, Connection) else raw_bind
     session_factory = async_sessionmaker(
-        bind=bind, class_=AsyncSession, expire_on_commit=False
+        bind=AsyncEngine(sync_engine),
+        class_=AsyncSession,
+        expire_on_commit=False,
     )
     await db.close()
 

@@ -261,3 +261,58 @@ async def test_route_safety_score_no_pings(
     # Neutral score when no pings yet
     assert data["total_pings"] == 0
     assert data["safety_score"] == pytest.approx(50.0)
+
+
+@pytest.mark.asyncio
+async def test_sse_stream_uses_async_engine_and_emits_ping(
+    client: AsyncClient, db_session: AsyncSession
+):
+    """Regression test: SSE stream must wrap sync bind in AsyncEngine and yield pings."""
+    import json
+
+    from sqlalchemy import select
+
+    from app.api.v1.routes.location import stream_location_sse
+
+    token, _ = await _register_and_login(client, "loc_sse@example.com")
+    incident_data = await _create_incident(client, token)
+    incident_id = incident_data["id"]
+
+    await client.post(
+        f"/api/v1/incidents/{incident_id}/location",
+        json={"latitude": 30.912, "longitude": 75.853, "sequence": 1},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    result = await db_session.execute(
+        select(EmergencyIncident).where(EmergencyIncident.id == uuid.UUID(incident_id))
+    )
+    share_token = str(result.scalar_one().share_token)
+
+    class _FakeRequest:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        async def is_disconnected(self) -> bool:
+            self.calls += 1
+            return self.calls > 1
+
+    response = await stream_location_sse(
+        incident_id=uuid.UUID(incident_id),
+        request=_FakeRequest(),  # type: ignore[arg-type]
+        share_token=share_token,
+        poll_interval_s=1.0,
+        db=db_session,
+    )
+    assert response.media_type == "text/event-stream"
+
+    chunks: list[str] = []
+    async for chunk in response.body_iterator:
+        chunks.append(chunk if isinstance(chunk, str) else chunk.decode("utf-8"))
+
+    assert any("event: connected" in c for c in chunks)
+    data_lines = [c for c in chunks if c.startswith("data: {")]
+    assert len(data_lines) == 1
+    payload = json.loads(data_lines[0].removeprefix("data: ").strip())
+    assert payload["latitude"] == pytest.approx(30.912)
+    assert payload["sequence"] == 1

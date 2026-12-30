@@ -125,7 +125,7 @@ export const SharedLocationPage: React.FC<SharedLocationPageProps> = ({ token })
       )}
 
       <div className="flex-1 p-4">
-        <div className="max-w-4xl mx-auto h-full" style={{ minHeight: '460px' }}>
+        <div className="max-w-4xl mx-auto w-full" style={{ height: '65vh', minHeight: '460px' }}>
           {trail.length > 0 ? (
             <LiveTrackingMap trail={trail} />
           ) : (
