@@ -1,4 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { API_BASE_URL } from '../config/api';
+
+export type LocationSource =
+  | 'browser_gps'
+  | 'browser_network'
+  | 'google_geolocation'
+  | 'manual'
+  | null;
 
 export interface GeoLocationState {
   latitude: number | null;
@@ -8,9 +16,12 @@ export interface GeoLocationState {
   error: string | null;
   loading: boolean;
   permissionDenied: boolean;
+  source: LocationSource;
+  googleFallbackNote: string | null;
 }
 
 export const useGeolocation = (enabled: boolean = true) => {
+  const [attempt, setAttempt] = useState(0);
   const [location, setLocation] = useState<GeoLocationState>({
     latitude: null,
     longitude: null,
@@ -19,37 +30,107 @@ export const useGeolocation = (enabled: boolean = true) => {
     error: null,
     loading: enabled,
     permissionDenied: false,
+    source: null,
+    googleFallbackNote: null,
   });
+
+  const retry = useCallback(() => {
+    setLocation((prev) => ({
+      ...prev,
+      loading: true,
+      error: null,
+      googleFallbackNote: null,
+    }));
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const setManualLocation = useCallback((lat: number, lng: number) => {
+    setLocation({
+      latitude: lat,
+      longitude: lng,
+      accuracy: null,
+      timestamp: Date.now(),
+      error: null,
+      loading: false,
+      permissionDenied: false,
+      source: 'manual',
+      googleFallbackNote: 'Manual location entered (NOT live GPS).',
+    });
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
 
-    if (!navigator.geolocation) {
-      setLocation((prev) => ({
-        ...prev,
-        error: 'Geolocation is not supported by your browser.',
-        loading: false,
-        permissionDenied: false,
-      }));
-      return;
-    }
-
     let cancelled = false;
     let watchId: number | null = null;
-    let usedFallback = false;
+    let usedNetworkFallback = false;
+    let triedGoogleFallback = false;
 
-    const handleSuccess = (position: GeolocationPosition) => {
-      if (cancelled) return;
-      setLocation({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracy: position.coords.accuracy,
-        timestamp: position.timestamp,
-        error: null,
-        loading: false,
-        permissionDenied: false,
-      });
+    const tryGoogleFallback = async (browserErrMsg: string, denied: boolean) => {
+      if (triedGoogleFallback || cancelled) return;
+      triedGoogleFallback = true;
+
+      const accessToken = localStorage.getItem('safeher_access_token');
+      if (!accessToken) {
+        if (!cancelled) {
+          setLocation((prev) => ({
+            ...prev,
+            error: browserErrMsg,
+            loading: false,
+            permissionDenied: denied,
+            googleFallbackNote: 'Sign in and configure GOOGLE_GEOLOCATION_API_KEY to enable Google fallback.',
+          }));
+        }
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE_URL}/location/geolocate-google`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        if (cancelled) return;
+        if (res.ok) {
+          const data = await res.json();
+          setLocation({
+            latitude: data.latitude,
+            longitude: data.longitude,
+            accuracy: data.accuracy_m ?? null,
+            timestamp: Date.now(),
+            error: null,
+            loading: false,
+            permissionDenied: denied,
+            source: 'google_geolocation',
+            googleFallbackNote:
+              'Using Google Geolocation API (approximate IP/network fix, not hardware GPS).',
+          });
+          return;
+        }
+        const body = await res.json().catch(() => ({}));
+        setLocation((prev) => ({
+          ...prev,
+          error: browserErrMsg,
+          loading: false,
+          permissionDenied: denied,
+          googleFallbackNote: body.detail || 'Google Geolocation fallback is not configured.',
+        }));
+      } catch {
+        if (!cancelled) {
+          setLocation((prev) => ({
+            ...prev,
+            error: browserErrMsg,
+            loading: false,
+            permissionDenied: denied,
+            googleFallbackNote: 'Could not reach Google Geolocation fallback endpoint.',
+          }));
+        }
+      }
     };
+
+    if (!navigator.geolocation) {
+      void tryGoogleFallback('Geolocation is not supported by your browser.', false);
+      return;
+    }
 
     const startWatch = (highAccuracy: boolean) => {
       if (watchId !== null) {
@@ -57,19 +138,31 @@ export const useGeolocation = (enabled: boolean = true) => {
       }
       const options: PositionOptions = {
         enableHighAccuracy: highAccuracy,
-        timeout: highAccuracy ? 8000 : 15000,
+        timeout: highAccuracy ? 7000 : 12000,
         maximumAge: highAccuracy ? 10000 : 60000,
+      };
+      const handleSuccess = (position: GeolocationPosition) => {
+        if (cancelled) return;
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
+          error: null,
+          loading: false,
+          permissionDenied: false,
+          source: highAccuracy ? 'browser_gps' : 'browser_network',
+          googleFallbackNote: null,
+        });
       };
       const onErr = (error: GeolocationPositionError) => {
         if (cancelled) return;
-        // Desktop browsers without GPS hardware often fail high-accuracy mode with TIMEOUT / UNAVAILABLE.
-        // Fall back once to network/Wi-Fi accuracy before reporting failure.
         if (
           highAccuracy &&
-          !usedFallback &&
+          !usedNetworkFallback &&
           (error.code === error.TIMEOUT || error.code === error.POSITION_UNAVAILABLE)
         ) {
-          usedFallback = true;
+          usedNetworkFallback = true;
           startWatch(false);
           return;
         }
@@ -79,22 +172,18 @@ export const useGeolocation = (enabled: boolean = true) => {
           case error.PERMISSION_DENIED:
             denied = true;
             errorMsg =
-              'Location permission was denied. Allow location access in browser site settings.';
+              'Location permission denied. Allow location access in browser site settings.';
             break;
           case error.POSITION_UNAVAILABLE:
             errorMsg =
-              'Location unavailable. Enable Location Services in your OS/browser settings.';
+              'Location unavailable. Enable Location Services in Windows Settings → Privacy & security → Location.';
             break;
           case error.TIMEOUT:
-            errorMsg = 'Location request timed out. Check GPS or network location settings.';
+            errorMsg =
+              'Browser location timed out. Check Windows Location Services or try Google Geolocation fallback.';
             break;
         }
-        setLocation((prev) => ({
-          ...prev,
-          error: errorMsg,
-          loading: false,
-          permissionDenied: denied,
-        }));
+        void tryGoogleFallback(errorMsg, denied);
       };
 
       navigator.geolocation.getCurrentPosition(handleSuccess, onErr, options);
@@ -109,7 +198,7 @@ export const useGeolocation = (enabled: boolean = true) => {
         navigator.geolocation.clearWatch(watchId);
       }
     };
-  }, [enabled]);
+  }, [enabled, attempt]);
 
-  return location;
+  return { ...location, retry, setManualLocation };
 };

@@ -303,12 +303,38 @@ export const SOSControl: React.FC = () => {
                 </>
               )}
             </button>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 font-medium">
               <Navigation className="w-3.5 h-3.5 text-brand-500" />
               <span>
-                GPS Accuracy: {geo.accuracy ? `±${Math.round(geo.accuracy)}m` : 'Acquiring location...'}
+                {geo.latitude != null && geo.longitude != null
+                  ? `${geo.source === 'google_geolocation' ? 'Google Geolocation (approx)' : geo.source === 'manual' ? 'Manual (not live GPS)' : geo.source === 'browser_network' ? 'Network Location' : 'Browser GPS'}: ${geo.accuracy != null ? `±${Math.round(geo.accuracy)}m` : 'no accuracy'}`
+                  : geo.error || 'Acquiring location...'}
               </span>
+              {geo.latitude != null && geo.longitude != null && (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${geo.latitude},${geo.longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sky-600 hover:underline font-semibold"
+                >
+                  Open in Google Maps
+                </a>
+              )}
+              {geo.error && (
+                <button
+                  type="button"
+                  onClick={geo.retry}
+                  className="text-brand-600 hover:underline font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+              )}
             </div>
+            {geo.googleFallbackNote && (
+              <p className="text-[11px] text-amber-700 max-w-md mx-auto">
+                {geo.googleFallbackNote}
+              </p>
+            )}
           </div>
         </div>
       )}

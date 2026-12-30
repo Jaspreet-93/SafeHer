@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     # Emergency Primary Contact
     EMERGENCY_NUMBER_PRIMARY: str = "112"
 
+    # Optional Google Maps / Geolocation API (server-side proxy only — never exposed to browser JS)
+    GOOGLE_MAPS_API_KEY: str | None = None
+    GOOGLE_GEOLOCATION_API_KEY: str | None = None
+
     # Optional OSRM routing provider for Module 13 (defaults to honest corridor estimate [MOCK])
     ROUTING_PROVIDER: str = "corridor_mock"
     OSRM_BASE_URL: str | None = None
@@ -153,6 +157,10 @@ class Settings(BaseSettings):
     @property
     def effective_email_webhook_secret(self) -> str:
         return self.EMAIL_WEBHOOK_SECRET or self.WEBHOOK_SECRET
+
+    @property
+    def effective_google_geo_key(self) -> str | None:
+        return self.GOOGLE_GEOLOCATION_API_KEY or self.GOOGLE_MAPS_API_KEY
 
 
 settings = Settings()
