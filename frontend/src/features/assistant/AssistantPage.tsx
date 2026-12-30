@@ -32,7 +32,7 @@ interface AssistantPageProps {
 }
 
 export const AssistantPage: React.FC<AssistantPageProps> = ({ onNavigate }) => {
-  const { token, isAuthenticated } = useAuth();
+  const { token, isAuthenticated, handleUnauthorized } = useAuth();
   const [tab, setTab] = useState<'chat' | 'automations'>('chat');
   const [language, setLanguage] = useState<'en' | 'hi' | 'pa'>('en');
   const [input, setInput] = useState('');
@@ -68,6 +68,10 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ onNavigate }) => {
           conversation_id: conversationId,
         }),
       });
+      if (res.status === 401) {
+        await handleUnauthorized();
+        throw new Error('Your session expired. Please sign in again.');
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error(body.message || `HTTP ${res.status}`);

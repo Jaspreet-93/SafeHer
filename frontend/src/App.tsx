@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AppHeader } from './components/layout/AppHeader';
 import { EmergencyFooter } from './components/layout/EmergencyFooter';
 import { HomePage } from './pages/HomePage';
@@ -22,6 +22,7 @@ import { PlansPage } from './features/billing/PlansPage';
 import { TokenActionPage } from './features/auth/TokenActionPage';
 
 export const MainContent: React.FC = () => {
+  const { sessionNotice, clearSessionNotice } = useAuth();
   const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared' | 'verify-email' | 'reset-password'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
@@ -75,6 +76,21 @@ export const MainContent: React.FC = () => {
         }}
       />
       <div className="flex-1 flex flex-col">
+        {sessionNotice && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-center gap-3">
+            <span>{sessionNotice}</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearSessionNotice();
+                setCurrentView('auth');
+              }}
+              className="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
+            >
+              Sign In
+            </button>
+          </div>
+        )}
         {currentView === 'home' && <HomePage />}
         {currentView === 'auth' && <AuthPage onSuccess={() => setCurrentView('home')} />}
         {currentView === 'profile' && <ProfilePage />}

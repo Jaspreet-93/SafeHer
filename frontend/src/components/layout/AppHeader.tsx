@@ -47,7 +47,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </div>
 
         {/* Navigation & Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap [&_button]:shrink-0 [&_a]:shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('home')}
