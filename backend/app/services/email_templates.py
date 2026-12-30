@@ -164,6 +164,55 @@ def render_email_template(
         )
         return RenderedEmail("sos_alert", lang, copy[0], html, text)
 
+    if template_key == "sos_safe_update":
+        raw_name = str(context.get("user_name") or "A SafeHer user")
+        notes = _esc(context.get("notes"), "No additional note provided.")
+        raw_notes = str(context.get("notes") or "No additional note provided.")
+        outcome = str(context.get("outcome") or "marked_safe")
+        ts = _esc(context.get("timestamp"), "Unknown")
+        inc_id = _esc(context.get("incident_id"), "N/A")
+        is_cancelled = outcome == "cancelled"
+
+        copy = {
+            "en": (
+                f"SafeHer Update: {raw_name} cancelled active SOS" if is_cancelled else f"SafeHer Update: {raw_name} marked SAFE",
+                "SOS Cancelled" if is_cancelled else "User Marked Safe",
+                f"{raw_name} cancelled the active SOS" if is_cancelled else f"{raw_name} confirmed they are SAFE",
+                f"<p><strong>Status:</strong> {'Cancelled (false alarm / resolved)' if is_cancelled else 'Resolved — user marked I am Safe'}</p>"
+                f"<p><strong>Incident ID:</strong> {inc_id}<br><strong>Updated at:</strong> {ts}<br><strong>Note:</strong> {notes}</p>"
+                "<p>If anything seems unusual, please still check in with them directly.</p>",
+            ),
+            "hi": (
+                f"SafeHer अपडेट: {raw_name} ने सक्रिय SOS रद्द किया" if is_cancelled else f"SafeHer अपडेट: {raw_name} सुरक्षित हैं",
+                "SOS रद्द" if is_cancelled else "उपयोगकर्ता सुरक्षित",
+                f"{raw_name} ने सक्रिय SOS रद्द किया" if is_cancelled else f"{raw_name} ने सुरक्षित होने की पुष्टि की",
+                f"<p><strong>घटना आईडी:</strong> {inc_id}<br><strong>समय:</strong> {ts}<br><strong>नोट:</strong> {notes}</p>",
+            ),
+            "pa": (
+                f"SafeHer ਅੱਪਡੇਟ: {raw_name} ਨੇ SOS ਰੱਦ ਕੀਤਾ" if is_cancelled else f"SafeHer ਅੱਪਡੇਟ: {raw_name} ਸੁਰੱਖਿਅਤ ਹਨ",
+                "SOS ਰੱਦ" if is_cancelled else "ਵਰਤੋਂਕਾਰ ਸੁਰੱਖਿਅਤ",
+                f"{raw_name} ਨੇ SOS ਰੱਦ ਕੀਤਾ" if is_cancelled else f"{raw_name} ਨੇ ਸੁਰੱਖਿਅਤ ਹੋਣ ਦੀ ਪੁਸ਼ਟੀ ਕੀਤੀ",
+                f"<p><strong>ਘਟਨਾ ਆਈਡੀ:</strong> {inc_id}<br><strong>ਸਮਾਂ:</strong> {ts}<br><strong>ਨੋਟ:</strong> {notes}</p>",
+            ),
+        }[lang]
+        html = _wrap_html(
+            lang=lang,
+            accent="#059669",
+            badge=copy[1],
+            heading=copy[2],
+            body_html=copy[3],
+            show_112=False,
+            footer_note=footer,
+        )
+        text = (
+            f"{copy[0]}\n"
+            f"Incident ID: {context.get('incident_id') or 'N/A'}\n"
+            f"Updated at: {context.get('timestamp') or 'Unknown'}\n"
+            f"Note: {raw_notes}\n"
+            "If anything seems unusual, please check in with them directly."
+        )
+        return RenderedEmail("sos_safe_update", lang, copy[0], html, text)
+
     if template_key == "journey_missed_checkin":
         raw_title = str(context.get("journey_title") or "Journey")
         title = _esc(raw_title)

@@ -181,39 +181,34 @@ class IncidentService:
         # Immediately dispatch queued items through Outbox Engine
         await OutboxService.process_queued_notifications(db)
 
-        # Optional Safety Officer / HQ escalation copy (never blocks SOS, never claims police dispatch)
-        if settings.SAFETY_OFFICER_EMAIL:
-            try:
-                base_url = settings.FRONTEND_BASE_URL.rstrip("/")
-                track_url = f"{base_url}/track?incident={incident.id}&token={incident.share_token}"
-                maps_url = (
-                    f"https://www.google.com/maps/search/?api=1&query="
-                    f"{incident.latitude},{incident.longitude}"
-                )
-                pref_lang = (
-                    loaded_user.profile.preferred_language
-                    if loaded_user and loaded_user.profile
-                    else "en"
-                )
-                await EmailService.send_templated_email(
-                    db,
-                    to_email=settings.SAFETY_OFFICER_EMAIL,
-                    template_key="sos_alert",
-                    context={
-                        "user_name": user_display_name,
-                        "location_timestamp": incident.location_timestamp.isoformat(),
-                        "accuracy_meters": incident.accuracy_meters,
-                        "maps_url": maps_url,
-                        "tracking_url": track_url,
-                        "is_stale": False,
-                    },
-                    idempotency_key=f"sos-officer-{incident.id}",
-                    language=pref_lang,
-                    related_entity_type="emergency_incident",
-                    related_entity_id=str(incident.id),
-                )
-            except Exception as exc:
-                logger.error(f"[SAFETY OFFICER EMAIL ERROR] incident={incident.id} err={exc}")
+        # Notify configured Safety Officer + active platform admins (never blocks SOS, never claims police dispatch)
+        base_url = settings.FRONTEND_BASE_URL.rstrip("/")
+        track_url = f"{base_url}/track?incident={incident.id}&token={incident.share_token}"
+        maps_url = (
+            f"https://www.google.com/maps/search/?api=1&query="
+            f"{incident.latitude},{incident.longitude}"
+        )
+        pref_lang = (
+            loaded_user.profile.preferred_language
+            if loaded_user and loaded_user.profile
+            else "en"
+        )
+        await IncidentService._notify_officers_and_admins(
+            db,
+            incident=incident,
+            triggering_email=user.email,
+            template_key="sos_alert",
+            context={
+                "user_name": user_display_name,
+                "location_timestamp": incident.location_timestamp.isoformat(),
+                "accuracy_meters": incident.accuracy_meters,
+                "maps_url": maps_url,
+                "tracking_url": track_url,
+                "is_stale": False,
+            },
+            key_prefix="sos-officer",
+            language=pref_lang,
+        )
 
         # Refresh incident with notifications
         refreshed_res = await db.execute(
@@ -248,6 +243,7 @@ class IncidentService:
         if not incident:
             raise NotFoundException("Emergency incident not found")
 
+        was_active = incident.status == "active"
         incident.status = "cancelled"
         incident.cancelled_at = now
         incident.cancel_reason = req.cancel_reason
@@ -265,6 +261,26 @@ class IncidentService:
 
         await db.commit()
         await db.refresh(incident)
+
+        # Only send cancellation update if an SOS alert had actually been activated
+        if was_active:
+            user_name, pref_lang = await IncidentService._get_user_display(db, user)
+            await IncidentService._notify_officers_and_admins(
+                db,
+                incident=incident,
+                triggering_email=user.email,
+                template_key="sos_safe_update",
+                context={
+                    "user_name": user_name,
+                    "incident_id": str(incident.id),
+                    "outcome": "cancelled",
+                    "notes": req.cancel_reason or "Cancelled by user",
+                    "timestamp": now.isoformat(),
+                },
+                key_prefix="sos-cancel",
+                language=pref_lang,
+            )
+
         logger.info(f"[SOS CANCELLED] Incident: {incident.id} | Reason: {req.cancel_reason}")
         return incident
 
@@ -291,7 +307,81 @@ class IncidentService:
         incident.resolution_notes = req.resolution_notes
         await db.commit()
         await db.refresh(incident)
+
+        user_name, pref_lang = await IncidentService._get_user_display(db, user)
+        await IncidentService._notify_officers_and_admins(
+            db,
+            incident=incident,
+            triggering_email=user.email,
+            template_key="sos_safe_update",
+            context={
+                "user_name": user_name,
+                "incident_id": str(incident.id),
+                "outcome": "marked_safe",
+                "notes": req.resolution_notes or "User marked themselves safe.",
+                "timestamp": now.isoformat(),
+            },
+            key_prefix="sos-safe",
+            language=pref_lang,
+        )
         return incident
+
+    @staticmethod
+    async def _get_user_display(db: AsyncSession, user: User) -> tuple[str, str]:
+        res = await db.execute(
+            select(User).where(User.id == user.id).options(selectinload(User.profile))
+        )
+        loaded = res.scalar_one_or_none()
+        name = user.email.split("@")[0]
+        lang = "en"
+        if loaded and loaded.profile:
+            if loaded.profile.full_name:
+                name = loaded.profile.full_name
+            if loaded.profile.preferred_language:
+                lang = loaded.profile.preferred_language
+        return name, lang
+
+    @staticmethod
+    async def _notify_officers_and_admins(
+        db: AsyncSession,
+        *,
+        incident: EmergencyIncident,
+        triggering_email: str,
+        template_key: str,
+        context: dict,
+        key_prefix: str,
+        language: str = "en",
+    ) -> None:
+        recipients: set[str] = set()
+        if settings.SAFETY_OFFICER_EMAIL:
+            recipients.add(settings.SAFETY_OFFICER_EMAIL.strip().lower())
+
+        admin_res = await db.execute(
+            select(User.email).where(User.role == "admin", User.is_active.is_(True))
+        )
+        for addr in admin_res.scalars().all():
+            if addr:
+                recipients.add(addr.strip().lower())
+
+        # Avoid self-emailing if an admin tests SOS from their own account
+        recipients.discard(triggering_email.strip().lower())
+
+        for recipient in sorted(recipients):
+            try:
+                await EmailService.send_templated_email(
+                    db,
+                    to_email=recipient,
+                    template_key=template_key,
+                    context=context,
+                    idempotency_key=f"{key_prefix}-{incident.id}-{recipient}",
+                    language=language,
+                    related_entity_type="emergency_incident",
+                    related_entity_id=str(incident.id),
+                )
+            except Exception as exc:
+                logger.error(
+                    f"[OFFICER/ADMIN EMAIL ERROR] incident={incident.id} to={recipient} err={exc}"
+                )
 
     @staticmethod
     async def acknowledge_alert(
