@@ -53,6 +53,9 @@ export const SafePlacesPage: React.FC = () => {
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [radiusKm, setRadiusKm] = useState(5);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualLat, setManualLat] = useState('');
+  const [manualLng, setManualLng] = useState('');
 
   // Use user GPS or fallback to India Gate, New Delhi
   const userLat = geo.latitude ?? 28.6129;
@@ -126,20 +129,100 @@ export const SafePlacesPage: React.FC = () => {
         </div>
 
         {/* GPS status badge */}
-        <div className="mt-3 flex items-center gap-2 text-xs">
-          {geo.loading ? (
-            <span className="flex items-center gap-1.5 text-amber-400">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Acquiring GPS…
-            </span>
-          ) : geo.error ? (
-            <span className="flex items-center gap-1.5 text-orange-400">
-              <WifiOff className="w-3.5 h-3.5" /> GPS unavailable — showing New Delhi
-            </span>
-          ) : (
-            <span className="flex items-center gap-1.5 text-emerald-400">
-              <Navigation className="w-3.5 h-3.5" />
-              Your location ±{geo.accuracy ? Math.round(geo.accuracy) : '?'}m
-            </span>
+        <div className="mt-3 space-y-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {geo.loading ? (
+              <span className="flex items-center gap-1.5 text-amber-400">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Acquiring location…
+              </span>
+            ) : geo.error ? (
+              <>
+                <span className="flex items-center gap-1.5 text-orange-300">
+                  <WifiOff className="w-3.5 h-3.5 shrink-0" />
+                  {geo.error} (showing New Delhi demo area until location is available)
+                </span>
+                <button
+                  type="button"
+                  onClick={geo.retry}
+                  className="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold cursor-pointer"
+                >
+                  Retry
+                </button>
+              </>
+            ) : (
+              <span className="flex items-center gap-1.5 text-emerald-400">
+                <Navigation className="w-3.5 h-3.5" />
+                {geo.source === 'google_geolocation'
+                  ? 'Google Geolocation (approx)'
+                  : geo.source === 'manual'
+                    ? 'Manual location (not live GPS)'
+                    : geo.source === 'browser_network'
+                      ? 'Network location'
+                      : 'Your GPS location'}
+                {geo.accuracy ? ` ±${Math.round(geo.accuracy)}m` : ''}
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setManualOpen((o) => !o)}
+              className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold cursor-pointer"
+            >
+              {manualOpen ? 'Hide Manual Coordinates' : 'Set Location Manually'}
+            </button>
+
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${userLat},${userLng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sky-400 hover:underline inline-flex items-center gap-1 font-semibold"
+            >
+              <ExternalLink className="w-3 h-3" /> Open in Google Maps
+            </a>
+          </div>
+
+          {geo.googleFallbackNote && (
+            <p className="text-[11px] text-amber-300/90">{geo.googleFallbackNote}</p>
+          )}
+
+          {manualOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const lat = Number(manualLat);
+                const lng = Number(manualLng);
+                if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                  geo.setManualLocation(lat, lng);
+                  setManualOpen(false);
+                }
+              }}
+              className="flex flex-wrap items-center gap-2 pt-1"
+            >
+              <input
+                type="number"
+                step="any"
+                required
+                value={manualLat}
+                onChange={(e) => setManualLat(e.target.value)}
+                placeholder="Latitude (e.g. 28.6139)"
+                className="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-white w-44"
+              />
+              <input
+                type="number"
+                step="any"
+                required
+                value={manualLng}
+                onChange={(e) => setManualLng(e.target.value)}
+                placeholder="Longitude (e.g. 77.2090)"
+                className="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-white w-44"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold cursor-pointer"
+              >
+                Apply
+              </button>
+            </form>
           )}
         </div>
       </div>
