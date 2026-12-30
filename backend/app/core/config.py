@@ -109,6 +109,10 @@ class Settings(BaseSettings):
     # Emergency Primary Contact
     EMERGENCY_NUMBER_PRIMARY: str = "112"
 
+    # Optional authorized Safety Officer / HQ email notified on every activated SOS
+    # (NOT a substitute for 112 and NOT direct police dispatch)
+    SAFETY_OFFICER_EMAIL: str | None = None
+
     # Optional Google Maps / Geolocation API (server-side proxy only — never exposed to browser JS)
     GOOGLE_MAPS_API_KEY: str | None = None
     GOOGLE_GEOLOCATION_API_KEY: str | None = None

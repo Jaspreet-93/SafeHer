@@ -21,6 +21,7 @@ from app.schemas.incident import (
     SOSResolveRequest,
     SOSTriggerRequest,
 )
+from app.services.email_service import EmailService
 from app.services.outbox_service import OutboxService
 
 
@@ -179,6 +180,40 @@ class IncidentService:
 
         # Immediately dispatch queued items through Outbox Engine
         await OutboxService.process_queued_notifications(db)
+
+        # Optional Safety Officer / HQ escalation copy (never blocks SOS, never claims police dispatch)
+        if settings.SAFETY_OFFICER_EMAIL:
+            try:
+                base_url = settings.FRONTEND_BASE_URL.rstrip("/")
+                track_url = f"{base_url}/track?incident={incident.id}&token={incident.share_token}"
+                maps_url = (
+                    f"https://www.google.com/maps/search/?api=1&query="
+                    f"{incident.latitude},{incident.longitude}"
+                )
+                pref_lang = (
+                    loaded_user.profile.preferred_language
+                    if loaded_user and loaded_user.profile
+                    else "en"
+                )
+                await EmailService.send_templated_email(
+                    db,
+                    to_email=settings.SAFETY_OFFICER_EMAIL,
+                    template_key="sos_alert",
+                    context={
+                        "user_name": user_display_name,
+                        "location_timestamp": incident.location_timestamp.isoformat(),
+                        "accuracy_meters": incident.accuracy_meters,
+                        "maps_url": maps_url,
+                        "tracking_url": track_url,
+                        "is_stale": False,
+                    },
+                    idempotency_key=f"sos-officer-{incident.id}",
+                    language=pref_lang,
+                    related_entity_type="emergency_incident",
+                    related_entity_id=str(incident.id),
+                )
+            except Exception as exc:
+                logger.error(f"[SAFETY OFFICER EMAIL ERROR] incident={incident.id} err={exc}")
 
         # Refresh incident with notifications
         refreshed_res = await db.execute(
