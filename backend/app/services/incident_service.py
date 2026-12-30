@@ -193,6 +193,15 @@ class IncidentService:
             if loaded_user and loaded_user.profile
             else "en"
         )
+        family_contacts_summary = [
+            {
+                "name": c.name,
+                "relationship": c.relationship,
+                "phone_number": c.phone_number,
+                "email": c.email,
+            }
+            for c in contacts
+        ]
         await IncidentService._notify_officers_and_admins(
             db,
             incident=incident,
@@ -200,6 +209,18 @@ class IncidentService:
             template_key="sos_alert",
             context={
                 "user_name": user_display_name,
+                "user_phone": loaded_user.phone_number if loaded_user else user.phone_number,
+                "blood_group": (
+                    loaded_user.profile.blood_group
+                    if loaded_user and loaded_user.profile
+                    else None
+                ),
+                "emergency_notes": (
+                    loaded_user.profile.emergency_notes
+                    if loaded_user and loaded_user.profile
+                    else None
+                ),
+                "family_contacts": family_contacts_summary,
                 "location_timestamp": incident.location_timestamp.isoformat(),
                 "accuracy_meters": incident.accuracy_meters,
                 "maps_url": maps_url,

@@ -137,10 +137,50 @@ def render_email_template(
         }[lang]
 
         loc_lines = f"<p><strong>Recorded:</strong> {loc_time}{escape(acc_str)}<br>{escape(stale_note)}</p>"
+
+        # Optional voluntary person & family emergency contact details (HTML-escaped)
+        person_bits: list[str] = []
+        person_text_bits: list[str] = []
+        if context.get("user_phone"):
+            person_bits.append(f"<strong>Phone:</strong> {_esc(context.get('user_phone'))}")
+            person_text_bits.append(f"Phone: {context.get('user_phone')}")
+        if context.get("blood_group"):
+            person_bits.append(f"<strong>Blood Group:</strong> {_esc(context.get('blood_group'))}")
+            person_text_bits.append(f"Blood Group: {context.get('blood_group')}")
+        if context.get("emergency_notes"):
+            person_bits.append(f"<strong>Medical / Safety Notes:</strong> {_esc(context.get('emergency_notes'))}")
+            person_text_bits.append(f"Medical / Safety Notes: {context.get('emergency_notes')}")
+        if person_bits:
+            loc_lines += (
+                '<div style="margin:12px 0;padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
+                f'<div style="font-weight:700;margin-bottom:4px;color:#0f172a;">Person Info</div>'
+                f"{'<br>'.join(person_bits)}</div>"
+            )
+
+        family_contacts = context.get("family_contacts") or []
+        family_text_lines: list[str] = []
+        if family_contacts:
+            rows_html = []
+            for fc in family_contacts:
+                cname = _esc(fc.get("name"), "Contact")
+                crel = _esc(fc.get("relationship"), "")
+                cphone = _esc(fc.get("phone_number"), "")
+                cemail = _esc(fc.get("email"), "")
+                meta = ", ".join(p for p in (crel, cphone, cemail) if p)
+                rows_html.append(f'<li style="margin:3px 0;"><strong>{cname}</strong>{f" — {meta}" if meta else ""}</li>')
+                family_text_lines.append(
+                    f"- {fc.get('name') or 'Contact'} ({fc.get('relationship') or ''}): {fc.get('phone_number') or ''} {fc.get('email') or ''}".strip()
+                )
+            loc_lines += (
+                '<div style="margin:12px 0;padding:12px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;">'
+                '<div style="font-weight:700;margin-bottom:4px;color:#0f172a;">Family / Emergency Contacts</div>'
+                f'<ul style="margin:0;padding-left:18px;">{"".join(rows_html)}</ul></div>'
+            )
+
         if maps_url:
             loc_lines += f'<p><a href="{maps_url}" style="color:#0369a1;">Open last known coordinates on map</a></p>'
         if track_url:
-            loc_lines += f'<p><a href="{track_url}" style="color:#0369a1;">Open SafeHer tracking page</a></p>'
+            loc_lines += f'<p><a href="{track_url}" style="color:#0369a1;">Open SafeHer live tracking page</a></p>'
 
         html = _wrap_html(
             lang=lang,
@@ -153,10 +193,16 @@ def render_email_template(
             show_112=True,
             footer_note=footer,
         )
+        extra_text = ""
+        if person_text_bits:
+            extra_text += "\nPerson Info:\n" + "\n".join(person_text_bits) + "\n"
+        if family_text_lines:
+            extra_text += "\nFamily / Emergency Contacts:\n" + "\n".join(family_text_lines) + "\n"
         text = (
             f"{copy[0]}\n"
             f"Recorded: {context.get('location_timestamp') or 'Unknown'}{acc_str}\n"
             f"{stale_note}\n"
+            f"{extra_text}"
             f"Map: {context.get('maps_url') if maps_url else 'Unavailable'}\n"
             f"Tracking: {context.get('tracking_url') if track_url else 'Unavailable'}\n"
             f"Acknowledge: {context.get('ack_url') if ack_url else 'Unavailable'}\n"

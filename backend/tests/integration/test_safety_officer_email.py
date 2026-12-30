@@ -104,6 +104,11 @@ async def test_sos_and_im_safe_notify_officer_and_admins_idempotently(
         "sister@family.example",
     }
     assert len(sos_logs) == 3
+    # Verify family contact info and live tracking link are included in officer SOS email
+    officer_sos = next(row for row in sos_logs if row.recipient_email == "officer@safety.example")
+    assert "Sister" in officer_sos.html_body
+    assert "+919876543211" in officer_sos.html_body
+    assert "/track?incident=" in officer_sos.html_body
 
     # 3. Marking "I'm Safe" (resolve) sends sos_safe_update to officer, admin, and consented contact
     resolved = await client.post(
