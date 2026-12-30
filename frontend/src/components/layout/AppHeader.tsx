@@ -1,12 +1,12 @@
 import React from 'react';
-import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck, Route, Bot, FileLock2, Building2, CreditCard } from 'lucide-react';
+import { Shield, PhoneCall, AlertTriangle, User, Home, LogIn, MapPin, ShieldAlert, ClipboardCheck, Route, Compass, Bot, FileLock2, Building2, CreditCard } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface AppHeaderProps {
   environment?: string;
   isMock?: boolean;
-  currentView: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans';
-  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans') => void;
+  currentView: 'home' | 'auth' | 'profile' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans';
+  onNavigate: (view: 'home' | 'auth' | 'profile' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans') => void;
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
@@ -85,6 +85,19 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           >
             <MapPin className="w-4 h-4" />
             <span className="hidden sm:inline">Safe Places</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('routes')}
+            className={`p-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+              currentView === 'routes'
+                ? 'bg-sky-50 text-sky-700'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+            }`}
+          >
+            <Compass className="w-4 h-4" />
+            <span className="hidden sm:inline">Routes</span>
           </button>
 
           <button

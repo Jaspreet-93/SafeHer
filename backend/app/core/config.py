@@ -109,6 +109,11 @@ class Settings(BaseSettings):
     # Emergency Primary Contact
     EMERGENCY_NUMBER_PRIMARY: str = "112"
 
+    # Optional OSRM routing provider for Module 13 (defaults to honest corridor estimate [MOCK])
+    ROUTING_PROVIDER: str = "corridor_mock"
+    OSRM_BASE_URL: str | None = None
+    ROUTING_TIMEOUT_SECONDS: float = 6.0
+
     # Opt-in server-side background scheduler for Journey Guardian / Safety Timer
     ENABLE_GUARDIAN_SCHEDULER: bool = False
     GUARDIAN_POLL_INTERVAL_SECONDS: int = 30

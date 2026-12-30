@@ -12,6 +12,7 @@ from app.api.v1.routes import (
     health,
     incident_reports,
     incidents,
+    intelligence,
     location,
     location_shares,
     org_admin,
@@ -44,3 +45,6 @@ api_router.include_router(org_admin.orgs_router)
 api_router.include_router(org_admin.admin_router)
 api_router.include_router(billing.billing_router)
 api_router.include_router(billing.payment_webhook_router)
+api_router.include_router(intelligence.routes_intelligence_router)
+api_router.include_router(intelligence.analytics_router)
+api_router.include_router(intelligence.journey_signals_router)

@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Loader2, Shield } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { EmailMonitoringPanel } from './EmailMonitoringPanel';
+import { SafetyAnalyticsPanel } from './SafetyAnalyticsPanel';
 
 interface OrgRow {
   id: string;
@@ -142,6 +143,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             <EmailMonitoringPanel />
+            <SafetyAnalyticsPanel />
 
             <div className="bg-slate-800/70 border border-slate-700 rounded-2xl p-4 space-y-2">
               <h2 className="text-sm font-bold">Append-Only Audit Logs</h2>

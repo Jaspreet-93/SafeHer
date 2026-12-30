@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Modules 13 & 14 (Evidence-Based Route Intelligence & Aggregate Safety Analytics)
+- Added swappable routing adapter (`CorridorMockRoutingProvider` `[MOCK]` default + optional `OsrmRoutingProvider` via `OSRM_BASE_URL`).
+- Added `POST /api/v1/routes/analyze` comparing candidate corridors strictly by verified `SafePlace` counts and fuzzed verified `CommunityReport` counts (`display_latitude`/`display_longitude`) — never labeling routes safe or dangerous.
+- Added admin-only `GET /api/v1/analytics/safety-trends` with strict `< 5` cohort suppression and owner-only `GET /api/v1/journeys/{id}/signals` heuristic checks (`overdue_checkin`, `stale_location`, `unusual_location_jump`).
+- Added `SafeRoutesPage` (Routes nav tab with Leaflet map & Guardian handoff) and `SafetyAnalyticsPanel` inside `AdminDashboardPage`.
+
 ### Added - Quality, CI & Bundle Hardening
 - Installed ESLint 9 (`eslint.config.js`, `npm run lint --max-warnings 0`) and Vitest 2 (`npm test`, `frontend/src/config/api.test.ts`).
 - Resolved all 6 ESLint warnings across frontend hooks/contexts (0 errors, 0 warnings).

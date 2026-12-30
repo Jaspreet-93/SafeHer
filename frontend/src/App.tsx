@@ -8,6 +8,7 @@ import { ProfilePage } from './pages/ProfilePage';
 import { EmergencyAckPage } from './pages/EmergencyAckPage';
 import { ContactVerifyPage } from './pages/ContactVerifyPage';
 import { SafePlacesPage } from './features/places/SafePlacesPage';
+import { SafeRoutesPage } from './features/routes/SafeRoutesPage';
 import { TrackingPage } from './features/tracking/TrackingPage';
 import { SharedLocationPage } from './features/tracking/SharedLocationPage';
 import { CommunityPage } from './features/community/CommunityPage';
@@ -21,7 +22,7 @@ import { PlansPage } from './features/billing/PlansPage';
 import { TokenActionPage } from './features/auth/TokenActionPage';
 
 export const MainContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared' | 'verify-email' | 'reset-password'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared' | 'verify-email' | 'reset-password'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
@@ -66,7 +67,7 @@ export const MainContent: React.FC = () => {
         currentView={
           currentView === 'ack' || currentView === 'verify' || currentView === 'verify-email' || currentView === 'reset-password'
             ? 'home'
-            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans')
+            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans')
         }
         onNavigate={(view) => {
           window.history.pushState({}, '', '/');
@@ -84,6 +85,9 @@ export const MainContent: React.FC = () => {
         {currentView === 'admin' && <AdminDashboardPage />}
         {currentView === 'plans' && <PlansPage />}
         {currentView === 'places' && <SafePlacesPage />}
+        {currentView === 'routes' && (
+          <SafeRoutesPage onMonitorInGuardian={() => setCurrentView('guardian')} />
+        )}
         {currentView === 'community' && <CommunityPage />}
         {currentView === 'moderation' && <ModerationQueuePage />}
         {currentView === 'ack' && (
