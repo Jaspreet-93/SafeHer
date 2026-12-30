@@ -46,11 +46,15 @@ export const LocationSharingPanel: React.FC = () => {
     loadSessions();
   }, [loadSessions]);
 
+  const activeIdsKey = sessions
+    .filter((s) => s.is_active)
+    .map((s) => s.id)
+    .join(',');
+
   // Auto-push fresh GPS coordinates to active sharing sessions every 10s while panel is open
   useEffect(() => {
-    if (!token || geo.latitude == null || geo.longitude == null) return;
-    const activeIds = sessions.filter((s) => s.is_active).map((s) => s.id);
-    if (activeIds.length === 0) return;
+    if (!token || geo.latitude == null || geo.longitude == null || !activeIdsKey) return;
+    const activeIds = activeIdsKey.split(',');
 
     const pushAll = () => {
       activeIds.forEach((id) => {
@@ -69,7 +73,7 @@ export const LocationSharingPanel: React.FC = () => {
     pushAll();
     const timer = setInterval(pushAll, 10000);
     return () => clearInterval(timer);
-  }, [token, geo.latitude, geo.longitude, geo.accuracy, sessions.filter((s) => s.is_active).map((s) => s.id).join(',')]);
+  }, [token, geo.latitude, geo.longitude, geo.accuracy, activeIdsKey]);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();

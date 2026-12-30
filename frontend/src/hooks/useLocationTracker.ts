@@ -54,27 +54,23 @@ export function useLocationTracker(
   const watchIdRef = useRef<number | null>(null);
   const latestPosRef = useRef<SimplePosition | null>(null);
 
+  const initLat = initialPosition?.latitude ?? null;
+  const initLng = initialPosition?.longitude ?? null;
+  const initAcc = initialPosition?.accuracy ?? null;
+
   // Sync any existing fix from useGeolocation right away
   useEffect(() => {
-    if (
-      initialPosition &&
-      initialPosition.latitude != null &&
-      initialPosition.longitude != null
-    ) {
+    if (initLat != null && initLng != null) {
       latestPosRef.current = {
-        latitude: initialPosition.latitude,
-        longitude: initialPosition.longitude,
-        accuracy: initialPosition.accuracy,
+        latitude: initLat,
+        longitude: initLng,
+        accuracy: initAcc,
         speed: null,
         heading: null,
       };
       setState((prev) => (prev.hasGpsFix ? prev : { ...prev, hasGpsFix: true }));
     }
-  }, [
-    initialPosition?.latitude,
-    initialPosition?.longitude,
-    initialPosition?.accuracy,
-  ]);
+  }, [initLat, initLng, initAcc]);
 
   const pushPing = useCallback(async () => {
     if (!incidentId || !accessToken || !latestPosRef.current || inFlightRef.current) return;

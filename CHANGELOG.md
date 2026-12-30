@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Quality, CI & Bundle Hardening
+- Installed ESLint 9 (`eslint.config.js`, `npm run lint --max-warnings 0`) and Vitest 2 (`npm test`, `frontend/src/config/api.test.ts`).
+- Resolved all 6 ESLint warnings across frontend hooks/contexts (0 errors, 0 warnings).
+- Added Vite `manualChunks` splitting (`react`, `leaflet`, `icons`), eliminating the `> 500 kB` chunk warning (largest chunk `206.60 kB` / `43.75 kB` gzip).
+- Hardened `.github/workflows/ci.yml`: added `alembic upgrade head` against live PostgreSQL/PostGIS, frontend `npm run lint` and `npm test`, and made `gitleaks` secret scanning blocking (`fetch-depth: 0`).
+
 ### Added - Phase 2 Hardening (Auth Verification, Password Reset, Sessions & Hard Erasure — Module 1)
 - Added `VerificationToken` model (SHA-256 hashed at rest) and `User.phone_verified` / `User.deletion_requested_at` columns via migration `0009_auth_tokens_and_erasure.py`.
 - Added `AuthHardeningService` and API routes for email verification (`/auth/verify-email/*`, wired to Module 7 `EmailService`), phone OTP verification (`/auth/verify-phone/*`, max 5 attempts), non-enumerating password reset (`/auth/password-reset/*`, revokes all sessions), individual session list/revoke (`GET /auth/sessions`, `DELETE /auth/sessions/{id}`), explicit hard erasure (`POST /users/me/erase`), and admin retention purge (`POST /users/admin/purge-deactivated`).

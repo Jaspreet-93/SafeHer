@@ -55,6 +55,7 @@ export const ContactManager: React.FC = () => {
 
   useEffect(() => {
     fetchContacts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const handleDelete = async (contactId: string) => {

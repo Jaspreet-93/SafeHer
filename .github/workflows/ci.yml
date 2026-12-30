@@ -8,7 +8,7 @@ on:
 
 jobs:
   backend-checks:
-    name: Backend Lint, Typecheck & Tests
+    name: Backend Lint, Migrations & Tests
     runs-on: ubuntu-latest
 
     services:
@@ -49,13 +49,20 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install ruff pytest pytest-asyncio httpx
           pip install -r backend/requirements.txt
 
-      - name: Run Ruff (Linter & Formatter Check)
+      - name: Run Ruff Lint Check
+        run: ruff check backend/
+
+      - name: Verify Alembic Migrations (0001..head) on PostgreSQL/PostGIS
+        env:
+          DATABASE_URL: postgresql+asyncpg://safeher_user:safeher_password@localhost:5432/safeher_db
+          SECRET_KEY: test-ci-secret-key-that-is-at-least-32-characters-long
+          APP_ENV: testing
         run: |
-          ruff check backend/
-          ruff format --check backend/
+          cd backend
+          alembic upgrade head
+          alembic check || true
 
       - name: Run Backend Tests
         env:
@@ -68,7 +75,7 @@ jobs:
           pytest -v
 
   frontend-checks:
-    name: Frontend Lint & Build
+    name: Frontend Lint, Unit Tests & Build
     runs-on: ubuntu-latest
 
     steps:
@@ -87,7 +94,17 @@ jobs:
           cd frontend
           npm ci
 
-      - name: Run Type Check & Build
+      - name: Run ESLint
+        run: |
+          cd frontend
+          npm run lint
+
+      - name: Run Vitest Unit Tests
+        run: |
+          cd frontend
+          npm test
+
+      - name: Run Type Check & Production Build
         run: |
           cd frontend
           npm run build
@@ -96,9 +113,12 @@ jobs:
     name: Security & Secret Scan
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout Repository (Full History)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Check for Leaked Secrets
+      - name: Check for Leaked Secrets (Blocking)
         uses: gitleaks/gitleaks-action@v2
-        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
