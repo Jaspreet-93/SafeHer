@@ -20,6 +20,7 @@ from app.models import (  # noqa: F401
     incident,
     incident_report,
     location,
+    location_share,
     organization,
     place,
     session,

@@ -41,13 +41,19 @@ export const TrackingPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [sseConnected, setSseConnected] = useState(false);
+  const [nowMs, setNowMs] = useState(Date.now());
   const eventSourceRef = useRef<EventSource | null>(null);
+
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 5000);
+    return () => clearInterval(t);
+  }, []);
 
   const fetchTrail = useCallback(async () => {
     if (!incidentId || !shareToken) return;
     try {
       const res = await fetch(
-        `${API_BASE}/incidents/${incidentId}/location/trail?share_token=${shareToken}&limit=200`
+        `${API_BASE}/incidents/${incidentId}/location/trail?share_token=${encodeURIComponent(shareToken)}&limit=200`
       );
       if (!res.ok) throw new Error(res.status === 403 ? 'Invalid tracking link.' : `Error ${res.status}`);
       const data = await res.json();
@@ -65,7 +71,7 @@ export const TrackingPage: React.FC = () => {
     if (!incidentId || !shareToken) return;
     try {
       const res = await fetch(
-        `${API_BASE}/incidents/${incidentId}/location/safety?share_token=${shareToken}`
+        `${API_BASE}/incidents/${incidentId}/location/safety?share_token=${encodeURIComponent(shareToken)}`
       );
       if (res.ok) setSafety(await res.json());
     } catch {
@@ -96,7 +102,7 @@ export const TrackingPage: React.FC = () => {
   useEffect(() => {
     if (!incidentId || !shareToken) return;
 
-    const url = `${API_BASE}/incidents/${incidentId}/location/stream?share_token=${shareToken}&poll_interval_s=2`;
+    const url = `${API_BASE}/incidents/${incidentId}/location/stream?share_token=${encodeURIComponent(shareToken)}&poll_interval_s=2`;
     const es = new EventSource(url);
 
     es.addEventListener('connected', () => setSseConnected(true));
@@ -124,6 +130,10 @@ export const TrackingPage: React.FC = () => {
 
   // Derived state
   const latestPoint = trail[trail.length - 1] ?? null;
+  const ageSeconds = latestPoint
+    ? Math.max(0, Math.floor((nowMs - new Date(latestPoint.recorded_at).getTime()) / 1000))
+    : null;
+  const isStale = ageSeconds != null && ageSeconds > 120;
   const googleMapsUrl = latestPoint
     ? `https://www.google.com/maps?q=${latestPoint.latitude},${latestPoint.longitude}`
     : null;
@@ -143,7 +153,7 @@ export const TrackingPage: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error && trail.length === 0) {
     return <ErrorState message={error} />;
   }
 
@@ -197,6 +207,24 @@ export const TrackingPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Stale / Transient Error Notice */}
+      {isStale && latestPoint && (
+        <div className="bg-amber-900/50 border-b border-amber-600/60 px-4 py-2 text-xs text-amber-100">
+          <div className="max-w-4xl mx-auto flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-300" />
+            <span>
+              <strong>Stale location:</strong> Last GPS update was recorded {ageSeconds}s ago
+              ({new Date(latestPoint.recorded_at).toLocaleTimeString()}). This is NOT guaranteed to be live.
+            </span>
+          </div>
+        </div>
+      )}
+      {error && trail.length > 0 && (
+        <div className="bg-rose-950/80 border-b border-rose-700 px-4 py-1.5 text-xs text-rose-200">
+          <div className="max-w-4xl mx-auto">Connection issue ({error}) — showing last received coordinates.</div>
+        </div>
+      )}
+
       {/* Map */}
       <div className="flex-1 p-4">
         <div className="max-w-4xl mx-auto h-full" style={{ minHeight: '480px' }}>
@@ -208,11 +236,13 @@ export const TrackingPage: React.FC = () => {
               nearestSafePlaceId={safety?.nearest_safe_place_id ?? null}
             />
           ) : (
-            <div className="w-full h-full bg-slate-800 rounded-2xl flex items-center justify-center border border-slate-700">
-              <div className="text-center text-slate-500">
-                <Navigation className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="text-sm">Waiting for location data…</p>
-                <p className="text-xs mt-1">The device may still be acquiring GPS</p>
+            <div className="w-full h-full bg-slate-800 rounded-2xl flex items-center justify-center border border-slate-700 p-6">
+              <div className="text-center text-slate-400 max-w-sm space-y-2">
+                <Navigation className="w-10 h-10 mx-auto mb-2 opacity-30" />
+                <p className="text-sm font-semibold text-slate-200">Waiting for location data…</p>
+                <p className="text-xs">
+                  The sender&apos;s device must allow browser GPS permissions and keep the SafeHer SOS tab open to transmit coordinates.
+                </p>
               </div>
             </div>
           )}

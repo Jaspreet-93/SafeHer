@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added & Fixed - Standalone Location Sharing Sessions (Module 4) & Live GPS Tracking Fixes
+- Added `LocationSharingSession` and `LocationShareAccessLog` models + migration `0007_location_sharing_sessions.py` with SHA-256 hashed share tokens at rest (raw token shown once), `15m`/`30m`/`1h`/`custom`/`manual` expiry, immediate revoke (`410 Gone`), **Stop All Sharing**, viewer access logging, and explicit `age_seconds` / `is_stale` (>120s) flags.
+- Added standalone API routes under `/api/v1/location/shares/*` and public viewer `GET /api/v1/location/shared/{token}` plus `LocationSharingPanel` (in `Guardian → Live Share`) and standalone `SharedLocationPage` (`/shared/<token>`).
+- **Fixed live location tracking bugs:**
+  - `useGeolocation.ts`: added automatic fallback from `enableHighAccuracy: true` to network/Wi-Fi accuracy on `TIMEOUT`/`POSITION_UNAVAILABLE` (desktop browser compatibility) and explicit `permissionDenied` flag.
+  - `useLocationTracker.ts`: accepts initial position from `useGeolocation`, pushes immediately on activation and on first GPS fix, adds high-to-low accuracy fallback, and prevents overlapping in-flight requests.
+  - `SOSControl.tsx`: fixed React `StrictMode` double `POST /activate` call by moving activation out of state updater, passed existing GPS fix into `useLocationTracker`, and replaced vague tracking copy with truthful GPS states.
+  - `backend/app/api/v1/routes/location.py`: fixed SQLAlchemy connection leak (`SAWarning: non-checked-in connection`) in SSE `/stream` by releasing the request session and opening a short-lived session per poll tick.
+  - `LiveTrackingMap.tsx` & `TrackingPage.tsx`: HTML-escaped Leaflet popups, displayed accuracy & stale-location (>120s) warnings, and preserved last-known map view during transient poll errors.
+- Added `test_location_shares_api.py` covering token hashing, access logging, stale detection, expiry/revoke `410 Gone`, `stop-all`, and IDOR isolation.
+
 ### Added - Phase 11 (Subscriptions, Entitlements & [MOCK] Razorpay Payments — Module 17)
 - Swappable `BasePaymentProvider` + `[MOCK]` `MockRazorpayProvider` adapter with HMAC-SHA256 webhook signature verification.
 - `Subscription` and `PaymentEvent` (unique `provider_event_id` idempotency) models + migration `0006_subscriptions_and_payments.py`.

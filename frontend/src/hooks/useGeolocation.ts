@@ -7,6 +7,7 @@ export interface GeoLocationState {
   timestamp: number | null;
   error: string | null;
   loading: boolean;
+  permissionDenied: boolean;
 }
 
 export const useGeolocation = (enabled: boolean = true) => {
@@ -17,6 +18,7 @@ export const useGeolocation = (enabled: boolean = true) => {
     timestamp: null,
     error: null,
     loading: enabled,
+    permissionDenied: false,
   });
 
   useEffect(() => {
@@ -27,11 +29,17 @@ export const useGeolocation = (enabled: boolean = true) => {
         ...prev,
         error: 'Geolocation is not supported by your browser.',
         loading: false,
+        permissionDenied: false,
       }));
       return;
     }
 
+    let cancelled = false;
+    let watchId: number | null = null;
+    let usedFallback = false;
+
     const handleSuccess = (position: GeolocationPosition) => {
+      if (cancelled) return;
       setLocation({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
@@ -39,40 +47,68 @@ export const useGeolocation = (enabled: boolean = true) => {
         timestamp: position.timestamp,
         error: null,
         loading: false,
+        permissionDenied: false,
       });
     };
 
-    const handleError = (error: GeolocationPositionError) => {
-      let errorMsg = 'Failed to retrieve location.';
-      switch (error.code) {
-        case error.PERMISSION_DENIED:
-          errorMsg = 'Location permission was denied. Please enable GPS permissions.';
-          break;
-        case error.POSITION_UNAVAILABLE:
-          errorMsg = 'Location information is currently unavailable.';
-          break;
-        case error.TIMEOUT:
-          errorMsg = 'Location request timed out.';
-          break;
+    const startWatch = (highAccuracy: boolean) => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
       }
-      setLocation((prev) => ({
-        ...prev,
-        error: errorMsg,
-        loading: false,
-      }));
+      const options: PositionOptions = {
+        enableHighAccuracy: highAccuracy,
+        timeout: highAccuracy ? 8000 : 15000,
+        maximumAge: highAccuracy ? 10000 : 60000,
+      };
+      const onErr = (error: GeolocationPositionError) => {
+        if (cancelled) return;
+        // Desktop browsers without GPS hardware often fail high-accuracy mode with TIMEOUT / UNAVAILABLE.
+        // Fall back once to network/Wi-Fi accuracy before reporting failure.
+        if (
+          highAccuracy &&
+          !usedFallback &&
+          (error.code === error.TIMEOUT || error.code === error.POSITION_UNAVAILABLE)
+        ) {
+          usedFallback = true;
+          startWatch(false);
+          return;
+        }
+        let errorMsg = 'Failed to retrieve location.';
+        let denied = false;
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            denied = true;
+            errorMsg =
+              'Location permission was denied. Allow location access in browser site settings.';
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMsg =
+              'Location unavailable. Enable Location Services in your OS/browser settings.';
+            break;
+          case error.TIMEOUT:
+            errorMsg = 'Location request timed out. Check GPS or network location settings.';
+            break;
+        }
+        setLocation((prev) => ({
+          ...prev,
+          error: errorMsg,
+          loading: false,
+          permissionDenied: denied,
+        }));
+      };
+
+      navigator.geolocation.getCurrentPosition(handleSuccess, onErr, options);
+      watchId = navigator.geolocation.watchPosition(handleSuccess, onErr, options);
     };
 
-    const options: PositionOptions = {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 15000,
+    startWatch(true);
+
+    return () => {
+      cancelled = true;
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+      }
     };
-
-    navigator.geolocation.getCurrentPosition(handleSuccess, handleError, options);
-
-    const watchId = navigator.geolocation.watchPosition(handleSuccess, handleError, options);
-
-    return () => navigator.geolocation.clearWatch(watchId);
   }, [enabled]);
 
   return location;

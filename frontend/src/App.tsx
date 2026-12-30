@@ -9,6 +9,7 @@ import { EmergencyAckPage } from './pages/EmergencyAckPage';
 import { ContactVerifyPage } from './pages/ContactVerifyPage';
 import { SafePlacesPage } from './features/places/SafePlacesPage';
 import { TrackingPage } from './features/tracking/TrackingPage';
+import { SharedLocationPage } from './features/tracking/SharedLocationPage';
 import { CommunityPage } from './features/community/CommunityPage';
 import { ModerationQueuePage } from './features/community/ModerationQueuePage';
 import { GuardianPage } from './features/guardian/GuardianPage';
@@ -19,7 +20,7 @@ import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
 import { PlansPage } from './features/billing/PlansPage';
 
 export const MainContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
@@ -30,6 +31,9 @@ export const MainContent: React.FC = () => {
     } else if (path.startsWith('/contact/verify/')) {
       const token = path.replace('/contact/verify/', '');
       if (token) { setRouteToken(token); setCurrentView('verify'); }
+    } else if (path.startsWith('/shared/')) {
+      const token = path.replace('/shared/', '');
+      if (token) { setRouteToken(token); setCurrentView('shared'); }
     } else if (path === '/track' || window.location.search.includes('incident=')) {
       // Live tracking share link: /track?incident=<id>&token=<share_token>
       setCurrentView('track');
@@ -41,9 +45,12 @@ export const MainContent: React.FC = () => {
     setCurrentView('home');
   };
 
-  // Tracking page is fully standalone (no header/footer — shared with contacts)
+  // Tracking & Shared pages are standalone (no header/footer — shared with contacts)
   if (currentView === 'track') {
     return <TrackingPage />;
+  }
+  if (currentView === 'shared') {
+    return <SharedLocationPage token={routeToken} />;
   }
 
   return (

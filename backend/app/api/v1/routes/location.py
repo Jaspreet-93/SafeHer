@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.core.database import get_db
@@ -164,6 +164,13 @@ async def stream_location_sse(
     if not _valid_share_token(incident, share_token):
         raise HTTPException(status_code=403, detail="Valid share_token required.")
 
+    # Capture bind and release the request-scoped session before entering the long-lived SSE loop
+    bind = db.get_bind()
+    session_factory = async_sessionmaker(
+        bind=bind, class_=AsyncSession, expire_on_commit=False
+    )
+    await db.close()
+
     last_sequence = -1
 
     async def event_generator():
@@ -172,12 +179,12 @@ async def stream_location_sse(
         while True:
             if await request.is_disconnected():
                 break
-            db.expire_all()
-            trail = await LocationService.get_trail(db, incident_id, limit=200)
-            for ping in [p for p in trail if p.sequence > last_sequence]:
-                payload = await LocationService.format_sse_event(ping)
-                yield f"data: {json.dumps(payload)}\n\n"
-                last_sequence = ping.sequence
+            async with session_factory() as poll_db:
+                trail = await LocationService.get_trail(poll_db, incident_id, limit=200)
+                for ping in [p for p in trail if p.sequence > last_sequence]:
+                    payload = await LocationService.format_sse_event(ping)
+                    yield f"data: {json.dumps(payload)}\n\n"
+                    last_sequence = ping.sequence
             yield ": heartbeat\n\n"
             await asyncio.sleep(poll_interval_s)
 

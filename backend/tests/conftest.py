@@ -42,6 +42,10 @@ from app.models.incident_report import (  # noqa: F401
     IncidentReportAttachment,
 )
 from app.models.location import LocationUpdate  # noqa: F401
+from app.models.location_share import (  # noqa: F401
+    LocationShareAccessLog,
+    LocationSharingSession,
+)
 from app.models.organization import AuditLog, Organization, OrganizationMember  # noqa: F401
 from app.models.place import SafePlace, SafePlaceReview  # noqa: F401
 from app.models.session import AuthSession  # noqa: F401

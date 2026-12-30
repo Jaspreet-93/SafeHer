@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { PhoneCall, Route, Shield, Timer } from 'lucide-react';
+import { Navigation, PhoneCall, Route, Shield, Timer } from 'lucide-react';
 import { JourneyGuardianPanel } from './JourneyGuardianPanel';
 import { SafetyTimerPanel } from './SafetyTimerPanel';
+import { LocationSharingPanel } from '../tracking/LocationSharingPanel';
 
 export const GuardianPage: React.FC = () => {
-  const [tab, setTab] = useState<'journey' | 'timer'>('journey');
+  const [tab, setTab] = useState<'journey' | 'timer' | 'share'>('journey');
 
   return (
     <div className="min-h-screen bg-slate-900 text-white py-8 px-4">
@@ -46,9 +47,18 @@ export const GuardianPage: React.FC = () => {
           >
             <Timer className="w-4 h-4" /> Safety Timer
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('share')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+              tab === 'share' ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            <Navigation className="w-4 h-4" /> Live Share
+          </button>
         </div>
 
-        {tab === 'journey' ? <JourneyGuardianPanel /> : <SafetyTimerPanel />}
+        {tab === 'journey' ? <JourneyGuardianPanel /> : tab === 'timer' ? <SafetyTimerPanel /> : <LocationSharingPanel />}
       </div>
     </div>
   );

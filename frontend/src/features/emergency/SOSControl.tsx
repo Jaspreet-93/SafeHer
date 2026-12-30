@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   AlertOctagon,
   XCircle,
@@ -33,11 +33,13 @@ export const SOSControl: React.FC = () => {
   const [offlineNotice, setOfflineNotice] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<NotificationReceipt | null>(null);
   const [copiedTrackLink, setCopiedTrackLink] = useState(false);
+  const activatingRef = useRef(false);
 
   // Phase 5: Auto-push GPS breadcrumbs while an SOS incident is active
   const tracker = useLocationTracker(
     sosState === 'active' ? incidentData?.id ?? null : null,
-    sosState === 'active' ? token : null
+    sosState === 'active' ? token : null,
+    geo
   );
 
   const trackingUrl =
@@ -56,23 +58,24 @@ export const SOSControl: React.FC = () => {
     }
   };
 
-  // Countdown timer effect
+  // Countdown timer effect (strictly side-effect safe under React.StrictMode)
   useEffect(() => {
-    let interval: any = null;
-    if (sosState === 'countdown') {
-      interval = setInterval(() => {
-        setCountdownSeconds((prev) => {
-          if (prev <= 1) {
-            clearInterval(interval);
-            activateIncident();
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+    if (sosState !== 'countdown') {
+      activatingRef.current = false;
+      return;
     }
-    return () => clearInterval(interval);
-  }, [sosState]);
+    if (countdownSeconds <= 0) {
+      if (!activatingRef.current) {
+        activatingRef.current = true;
+        void activateIncident();
+      }
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCountdownSeconds((prev) => prev - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [sosState, countdownSeconds]);
 
   // Periodic poll of incident delivery status when active
   useEffect(() => {
@@ -364,9 +367,13 @@ export const SOSControl: React.FC = () => {
               <div className="flex items-center gap-2 font-semibold text-slate-800">
                 <Navigation className="w-4 h-4 text-rose-600" />
                 <span>
-                  {tracker.isTracking
-                    ? `Live GPS Tracking Active (${tracker.pingCount} pings)`
-                    : 'Preparing live GPS tracking...'}
+                  {!tracker.isTracking
+                    ? 'Live GPS tracking unavailable'
+                    : tracker.pingCount > 0
+                      ? `Live GPS Tracking Active (${tracker.pingCount} pings)`
+                      : tracker.hasGpsFix
+                        ? 'Sending first GPS fix...'
+                        : 'Waiting for browser GPS permission / fix...'}
                 </span>
               </div>
               {tracker.nearestSafePlaceKm != null && (

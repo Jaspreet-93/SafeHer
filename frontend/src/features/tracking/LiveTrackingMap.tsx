@@ -6,6 +6,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { escapeHtml } from '../../config/api';
 
 export interface TrailPoint {
   id: string;
@@ -13,6 +14,7 @@ export interface TrailPoint {
   longitude: number;
   sequence: number;
   recorded_at: string;
+  accuracy_metres?: number | null;
   nearest_safe_place_distance_km?: number | null;
 }
 
@@ -105,14 +107,24 @@ export const LiveTrackingMap: React.FC<LiveTrackingMapProps> = ({
       }).addTo(map);
 
       if (isLatest) {
-        const timeStr = new Date(point.recorded_at).toLocaleTimeString();
+        const ageSec = Math.max(
+          0,
+          Math.floor((Date.now() - new Date(point.recorded_at).getTime()) / 1000)
+        );
+        const isStale = ageSec > 120;
+        const timeStr = escapeHtml(new Date(point.recorded_at).toLocaleTimeString());
+        const accStr =
+          point.accuracy_metres != null
+            ? `±${Math.round(point.accuracy_metres)}m accuracy`
+            : 'Accuracy unavailable';
         const distStr = point.nearest_safe_place_distance_km != null
-          ? `${point.nearest_safe_place_distance_km.toFixed(2)} km from safe place`
+          ? escapeHtml(`${point.nearest_safe_place_distance_km.toFixed(2)} km from safe place`)
           : '';
         marker.bindPopup(`
-          <div style="font-family:Inter,sans-serif;font-size:12px">
-            <strong>📍 Last known location</strong><br>
-            <span style="color:#6b7280">Updated: ${timeStr}</span><br>
+          <div style="font-family:Inter,sans-serif;font-size:12px;line-height:1.4">
+            <strong>${isStale ? '⚠️ Last known location (stale)' : '📍 Last known location'}</strong><br>
+            <span style="color:#6b7280">Recorded: ${timeStr} (${ageSec}s ago)</span><br>
+            <span style="color:#4b5563">${escapeHtml(accStr)}</span><br>
             ${distStr ? `<span style="color:#059669">${distStr}</span>` : ''}
           </div>
         `).openPopup();

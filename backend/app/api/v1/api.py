@@ -12,6 +12,7 @@ from app.api.v1.routes import (
     incident_reports,
     incidents,
     location,
+    location_shares,
     org_admin,
     places,
     users,
@@ -26,6 +27,7 @@ api_router.include_router(consent.router)
 api_router.include_router(contacts.router)
 api_router.include_router(incidents.router)
 api_router.include_router(location.router)
+api_router.include_router(location_shares.router)
 api_router.include_router(webhooks.router)
 api_router.include_router(places.router)
 api_router.include_router(community.router)
