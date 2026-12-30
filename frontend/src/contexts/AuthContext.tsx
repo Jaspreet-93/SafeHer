@@ -32,6 +32,9 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+// Single-flight guard so React.StrictMode double-mounts never trigger parallel refresh rotation
+let inflightRefreshPromise: Promise<string | null> | null = null;
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('safeher_access_token'));
@@ -48,35 +51,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const tryRefreshSession = useCallback(async (): Promise<string | null> => {
+    if (inflightRefreshPromise) return inflightRefreshPromise;
     const csrf = readCookie('safeher_csrf_token');
     if (!csrf) return null;
-    try {
-      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrf,
-        },
-        body: JSON.stringify({}),
-      });
-      if (!res.ok) return null;
-      const data: AuthResponse = await res.json();
-      const refreshedUser: User = {
-        id: data.user_id,
-        email: data.email,
-        role: data.role,
-      };
-      setToken(data.access_token);
-      setUser(refreshedUser);
-      setSessionNotice(null);
-      localStorage.setItem('safeher_access_token', data.access_token);
-      localStorage.removeItem('safeher_refresh_token');
-      localStorage.setItem('safeher_user', JSON.stringify(refreshedUser));
-      return data.access_token;
-    } catch {
-      return null;
-    }
+
+    inflightRefreshPromise = (async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrf,
+          },
+          body: JSON.stringify({}),
+        });
+        if (!res.ok) return null;
+        const data: AuthResponse = await res.json();
+        const refreshedUser: User = {
+          id: data.user_id,
+          email: data.email,
+          role: data.role,
+        };
+        setToken(data.access_token);
+        setUser(refreshedUser);
+        setSessionNotice(null);
+        localStorage.setItem('safeher_access_token', data.access_token);
+        localStorage.removeItem('safeher_refresh_token');
+        localStorage.setItem('safeher_user', JSON.stringify(refreshedUser));
+        return data.access_token;
+      } catch {
+        return null;
+      } finally {
+        inflightRefreshPromise = null;
+      }
+    })();
+
+    return inflightRefreshPromise;
   }, []);
 
   const handleUnauthorized = useCallback(async () => {
