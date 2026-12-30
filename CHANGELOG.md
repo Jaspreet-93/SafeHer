@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Phase 2 Hardening (Auth Verification, Password Reset, Sessions & Hard Erasure — Module 1)
+- Added `VerificationToken` model (SHA-256 hashed at rest) and `User.phone_verified` / `User.deletion_requested_at` columns via migration `0009_auth_tokens_and_erasure.py`.
+- Added `AuthHardeningService` and API routes for email verification (`/auth/verify-email/*`, wired to Module 7 `EmailService`), phone OTP verification (`/auth/verify-phone/*`, max 5 attempts), non-enumerating password reset (`/auth/password-reset/*`, revokes all sessions), individual session list/revoke (`GET /auth/sessions`, `DELETE /auth/sessions/{id}`), explicit hard erasure (`POST /users/me/erase`), and admin retention purge (`POST /users/admin/purge-deactivated`).
+- Added `ForgotPasswordModal`, `TokenActionPage` (`/verify-email`, `/reset-password`), and `SecuritySessionsPanel` inside `ProfilePage`.
+
 ### Added - Phase 4 Hardening (Emergency Email Service — Module 7)
 - Provider-independent email adapters under `backend/app/integrations/email/` supporting `mock`, `smtp` (stdlib `smtplib` via `asyncio.to_thread`), `resend` (`httpx`), and `ses` (AWS SES v2 `httpx` with pure-stdlib SigV4 signing) — **zero new dependencies**.
 - Responsive, XSS-safe, pixel-free EN/HI/PA email templates (`email_templates.py`) for `sos_alert`, `journey_missed_checkin`, `safety_timer_expired`, `contact_verification`, `auth_verification`, `password_reset`, and `incident_confirmation`.

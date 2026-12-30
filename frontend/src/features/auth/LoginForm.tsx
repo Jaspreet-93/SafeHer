@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { ForgotPasswordModal } from './ForgotPasswordModal';
 
 interface LoginFormProps {
   onSuccess: () => void;
@@ -13,6 +14,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,7 +89,14 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
         )}
       </button>
 
-      <div className="text-center pt-2">
+      <div className="text-center pt-2 space-y-2">
+        <button
+          type="button"
+          onClick={() => setShowForgot(true)}
+          className="block mx-auto text-xs text-slate-600 hover:text-slate-900 font-medium cursor-pointer"
+        >
+          Forgot your password?
+        </button>
         <button
           type="button"
           onClick={onSwitchToRegister}
@@ -96,6 +105,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess, onSwitchToRegis
           Don't have an account? Sign up with privacy consent
         </button>
       </div>
+      {showForgot && <ForgotPasswordModal onClose={() => setShowForgot(false)} />}
     </form>
   );
 };

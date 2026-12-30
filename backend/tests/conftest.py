@@ -21,6 +21,7 @@ from app.models.assistant import (  # noqa: F401
     AutomationExecution,
     AutomationRule,
 )
+from app.models.auth_token import VerificationToken  # noqa: F401
 from app.models.billing import PaymentEvent, Subscription  # noqa: F401
 from app.models.community import (  # noqa: F401
     CommunityReport,

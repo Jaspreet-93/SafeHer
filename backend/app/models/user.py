@@ -63,6 +63,10 @@ class User(Base):
     )  # user, coordinator, org_admin, admin
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    phone_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # Brute-force & Lockout tracking
     failed_login_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

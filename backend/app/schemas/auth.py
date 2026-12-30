@@ -45,3 +45,31 @@ class SessionResponse(BaseModel):
     is_revoked: bool
     created_at: datetime
     expires_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class TokenConfirmRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+
+
+class PhoneOtpRequest(BaseModel):
+    phone_number: str | None = Field(default=None, max_length=32)
+
+
+class PhoneOtpConfirmRequest(BaseModel):
+    otp_code: str = Field(..., min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str = Field(..., min_length=16, max_length=256)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
+class HardEraseAccountRequest(BaseModel):
+    password: str = Field(..., min_length=1)
+    confirm: bool = Field(..., description="Must be true to permanently erase account data")

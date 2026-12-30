@@ -12,6 +12,7 @@ from app.core.database import Base
 # Register all ORM models so Alembic autogenerate sees every table
 from app.models import (  # noqa: F401
     assistant,
+    auth_token,
     billing,
     community,
     consent,

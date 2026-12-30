@@ -18,9 +18,10 @@ import { IncidentReportsPage } from './features/reports/IncidentReportsPage';
 import { OrgDashboardPage } from './features/organization/OrgDashboardPage';
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
 import { PlansPage } from './features/billing/PlansPage';
+import { TokenActionPage } from './features/auth/TokenActionPage';
 
 export const MainContent: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared' | 'verify-email' | 'reset-password'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
@@ -34,6 +35,10 @@ export const MainContent: React.FC = () => {
     } else if (path.startsWith('/shared/')) {
       const token = path.replace('/shared/', '');
       if (token) { setRouteToken(token); setCurrentView('shared'); }
+    } else if (path === '/verify-email') {
+      setCurrentView('verify-email');
+    } else if (path === '/reset-password') {
+      setCurrentView('reset-password');
     } else if (path === '/track' || window.location.search.includes('incident=')) {
       // Live tracking share link: /track?incident=<id>&token=<share_token>
       setCurrentView('track');
@@ -59,7 +64,7 @@ export const MainContent: React.FC = () => {
         environment="development"
         isMock={true}
         currentView={
-          currentView === 'ack' || currentView === 'verify'
+          currentView === 'ack' || currentView === 'verify' || currentView === 'verify-email' || currentView === 'reset-password'
             ? 'home'
             : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans')
         }
@@ -86,6 +91,12 @@ export const MainContent: React.FC = () => {
         )}
         {currentView === 'verify' && (
           <ContactVerifyPage token={routeToken} onBack={handleNavigateHome} />
+        )}
+        {currentView === 'verify-email' && (
+          <TokenActionPage mode="verify-email" onDone={handleNavigateHome} />
+        )}
+        {currentView === 'reset-password' && (
+          <TokenActionPage mode="reset-password" onDone={handleNavigateHome} />
         )}
       </div>
       <EmergencyFooter />

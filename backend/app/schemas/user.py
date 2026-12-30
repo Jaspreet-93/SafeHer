@@ -30,6 +30,8 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
     is_verified: bool
+    phone_verified: bool = False
+    deletion_requested_at: datetime | None = None
     created_at: datetime
 
 

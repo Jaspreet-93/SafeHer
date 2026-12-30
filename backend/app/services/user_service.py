@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime, timezone
 
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -87,6 +88,7 @@ class UserService:
         """Initiates account deactivation, revokes all sessions, and stages for erasure."""
         user = await UserService.get_user_with_profile(db, user_id)
         user.is_active = False
+        user.deletion_requested_at = datetime.now(timezone.utc)
 
         # Revoke all active sessions
         sessions_query = select(AuthSession).where(AuthSession.user_id == user_id)

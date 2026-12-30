@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { SecuritySessionsPanel } from '../features/profile/SecuritySessionsPanel';
 
 export const ProfilePage: React.FC = () => {
   const { user, token, logout } = useAuth();
@@ -260,6 +261,21 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <SecuritySessionsPanel
+        emailVerified={Boolean(profile?.is_verified)}
+        phoneVerified={Boolean(profile?.phone_verified)}
+        phoneNumber={profile?.phone_number || null}
+        onChanged={() => {
+          if (!token) return;
+          fetch(`${API_BASE_URL}/users/me`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+            .then((res) => res.json())
+            .then((data) => setProfile(data))
+            .catch(() => {});
+        }}
+      />
     </div>
   );
 };
