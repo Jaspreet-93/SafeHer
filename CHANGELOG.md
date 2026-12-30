@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Unified Background Maintenance Runner
+- Added `MaintenanceService` (`backend/app/services/maintenance_service.py`) executing guardian ticks, email retry sweeps, aged deactivation retention purges, and expired sharing-session cleanup with per-job fault isolation.
+- Added standalone worker CLI `python -m app.worker --once|--interval` and admin endpoint `POST /api/v1/admin/maintenance/run`.
+- Wired `main.py`'s opt-in scheduler loop to reuse `MaintenanceService.run_cycle`.
+
 ### Added - Security Hardening (PostgreSQL RLS Wiring & httpOnly Refresh Cookies + CSRF)
 - Added `set_rls_org_context(db, org_id)` in `backend/app/core/database.py` calling parameterized transaction-local `set_config('app.current_org_id', ...)` on PostgreSQL inside `OrgAdminService._require_org_role`.
 - Added `backend/app/core/cookies.py` setting `HttpOnly`, `SameSite=Lax`, prod-`Secure` refresh-token cookies and double-submit `X-CSRF-Token` verification on cookie-based `/auth/refresh` and `/auth/logout` (preserving JSON body tokens for mobile/CLI compatibility).

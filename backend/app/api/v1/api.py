@@ -15,6 +15,7 @@ from app.api.v1.routes import (
     intelligence,
     location,
     location_shares,
+    maintenance,
     org_admin,
     places,
     users,
@@ -48,3 +49,4 @@ api_router.include_router(billing.payment_webhook_router)
 api_router.include_router(intelligence.routes_intelligence_router)
 api_router.include_router(intelligence.analytics_router)
 api_router.include_router(intelligence.journey_signals_router)
+api_router.include_router(maintenance.maintenance_router)

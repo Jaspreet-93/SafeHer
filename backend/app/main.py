@@ -17,7 +17,7 @@ from app.core.errors import (
     safeher_exception_handler,
 )
 from app.core.logging import logger
-from app.services.guardian_service import GuardianService
+from app.services.maintenance_service import MaintenanceService
 
 
 async def _guardian_scheduler_loop() -> None:
@@ -25,11 +25,11 @@ async def _guardian_scheduler_loop() -> None:
     while True:
         try:
             async with AsyncSessionLocal() as db:
-                await GuardianService.process_due_events(db)
+                await MaintenanceService.run_cycle(db)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            logger.error(f"[GUARDIAN SCHEDULER ERROR] {exc}")
+            logger.error(f"[MAINTENANCE SCHEDULER ERROR] {exc}")
         await asyncio.sleep(interval)
 
 
