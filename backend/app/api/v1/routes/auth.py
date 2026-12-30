@@ -1,9 +1,11 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.cookies import clear_auth_cookies, extract_refresh_token_with_csrf, set_auth_cookies
 from app.core.database import get_db
+from app.core.errors import UnauthorizedException
 from app.core.security import get_current_active_user
 from app.models.user import User
 from app.schemas.auth import (
@@ -28,51 +30,68 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 async def register(
     req: RegisterRequest,
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Registers a new user account, profile, and initial DPDPA consent record."""
     ip = request.client.host if request.client else None
     ua = request.headers.get("user-agent")
-    return await AuthService.register(db, req, ip_address=ip, user_agent=ua)
+    tokens = await AuthService.register(db, req, ip_address=ip, user_agent=ua)
+    set_auth_cookies(response, tokens.refresh_token)
+    return tokens
 
 
 @router.post("/login", response_model=TokenResponse)
 async def login(
     req: LoginRequest,
     request: Request,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Authenticates credentials, guards against brute force, and returns rotating tokens."""
     ip = request.client.host if request.client else None
     ua = request.headers.get("user-agent")
-    return await AuthService.login(db, req, ip_address=ip, user_agent=ua)
+    tokens = await AuthService.login(db, req, ip_address=ip, user_agent=ua)
+    set_auth_cookies(response, tokens.refresh_token)
+    return tokens
 
 
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh_tokens(
-    req: RefreshTokenRequest,
     request: Request,
+    response: Response,
+    req: RefreshTokenRequest | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
-    """Rotates refresh token and returns a new access/refresh pair. Detects token reuse."""
+    """Rotates refresh token (JSON body or httpOnly cookie with CSRF check). Detects reuse."""
+    raw_token = extract_refresh_token_with_csrf(request, req.refresh_token if req else None)
+    if not raw_token:
+        raise UnauthorizedException("Refresh token missing.")
     ip = request.client.host if request.client else None
     ua = request.headers.get("user-agent")
-    return await AuthService.refresh_tokens(
+    tokens = await AuthService.refresh_tokens(
         db,
-        raw_refresh_token=req.refresh_token,
-        device_name=req.device_name,
+        raw_refresh_token=raw_token,
+        device_name=req.device_name if req else None,
         ip_address=ip,
         user_agent=ua,
     )
+    set_auth_cookies(response, tokens.refresh_token)
+    return tokens
 
 
 @router.post("/logout", status_code=status.HTTP_200_OK)
 async def logout(
-    req: RefreshTokenRequest,
+    request: Request,
+    response: Response,
+    req: RefreshTokenRequest | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
-    """Revokes the specified refresh token session."""
-    await AuthService.logout(db, raw_refresh_token=req.refresh_token)
+    """Revokes the specified refresh token session and clears auth/CSRF cookies."""
+    raw_token = extract_refresh_token_with_csrf(request, req.refresh_token if req else None)
+    if raw_token:
+        await AuthService.logout(db, raw_refresh_token=raw_token)
+    clear_auth_cookies(response)
     return {"status": "logged_out", "message": "Session revoked successfully"}
 
 

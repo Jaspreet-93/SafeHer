@@ -23,12 +23,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function readCookie(name: string): string | null {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(localStorage.getItem('safeher_access_token'));
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    // Ensure any legacy plaintext refresh token is purged from localStorage
+    localStorage.removeItem('safeher_refresh_token');
     const savedUser = localStorage.getItem('safeher_user');
     if (savedUser && token) {
       try {
@@ -43,6 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     const res = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
     });
@@ -55,7 +63,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const data: AuthResponse = await res.json();
     setToken(data.access_token);
     localStorage.setItem('safeher_access_token', data.access_token);
-    localStorage.setItem('safeher_refresh_token', data.refresh_token);
+    // Refresh token is held in an httpOnly cookie set by the backend (never stored in localStorage)
+    localStorage.removeItem('safeher_refresh_token');
 
     const loggedUser: User = {
       id: data.user_id,
@@ -69,6 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const register = async (registerData: any) => {
     const res = await fetch(`${API_BASE_URL}/auth/register`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(registerData),
     });
@@ -81,7 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const data: AuthResponse = await res.json();
     setToken(data.access_token);
     localStorage.setItem('safeher_access_token', data.access_token);
-    localStorage.setItem('safeher_refresh_token', data.refresh_token);
+    localStorage.removeItem('safeher_refresh_token');
 
     const newUser: User = {
       id: data.user_id,
@@ -93,14 +103,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    const refreshToken = localStorage.getItem('safeher_refresh_token');
-    if (refreshToken) {
-      fetch(`${API_BASE_URL}/auth/logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
-      }).catch(() => {});
-    }
+    const csrf = readCookie('safeher_csrf_token');
+    fetch(`${API_BASE_URL}/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+      },
+      body: JSON.stringify({}),
+    }).catch(() => {});
 
     setUser(null);
     setToken(null);

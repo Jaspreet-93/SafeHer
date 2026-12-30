@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added - Security Hardening (PostgreSQL RLS Wiring & httpOnly Refresh Cookies + CSRF)
+- Added `set_rls_org_context(db, org_id)` in `backend/app/core/database.py` calling parameterized transaction-local `set_config('app.current_org_id', ...)` on PostgreSQL inside `OrgAdminService._require_org_role`.
+- Added `backend/app/core/cookies.py` setting `HttpOnly`, `SameSite=Lax`, prod-`Secure` refresh-token cookies and double-submit `X-CSRF-Token` verification on cookie-based `/auth/refresh` and `/auth/logout` (preserving JSON body tokens for mobile/CLI compatibility).
+- Updated `AuthContext.tsx` to use `credentials: 'include'`, send `X-CSRF-Token`, and stop storing refresh tokens in `localStorage`.
+
 ### Added - Modules 13 & 14 (Evidence-Based Route Intelligence & Aggregate Safety Analytics)
 - Added swappable routing adapter (`CorridorMockRoutingProvider` `[MOCK]` default + optional `OsrmRoutingProvider` via `OSRM_BASE_URL`).
 - Added `POST /api/v1/routes/analyze` comparing candidate corridors strictly by verified `SafePlace` counts and fuzzed verified `CommunityReport` counts (`display_latitude`/`display_longitude`) — never labeling routes safe or dangerous.

@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.database import set_rls_org_context
 from app.core.errors import ForbiddenException, NotFoundException, ValidationException
 from app.models.community import CommunityReport
 from app.models.guardian import Journey
@@ -41,6 +42,7 @@ class OrgAdminService:
         user_id: uuid.UUID,
         allowed_roles: set[str],
     ) -> OrganizationMember:
+        await set_rls_org_context(db, org_id)
         res = await db.execute(
             select(OrganizationMember).where(
                 OrganizationMember.org_id == org_id,
