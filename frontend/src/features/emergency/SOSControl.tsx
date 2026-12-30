@@ -223,7 +223,9 @@ export const SOSControl: React.FC = () => {
   };
 
   return (
-    <section className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 text-center relative overflow-hidden">
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-white via-white to-rose-50/60 p-6 sm:p-10 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.12)] border border-slate-200/80 text-center">
+      <div className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-rose-200/30 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-indigo-200/25 blur-3xl" />
       {/* Offline Fail-Loudly Warning Modal */}
       {offlineNotice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-in fade-in">
@@ -273,38 +275,52 @@ export const SOSControl: React.FC = () => {
 
       {/* State 1: IDLE */}
       {sosState === 'idle' && (
-        <div className="max-w-2xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-emergency-red text-xs font-semibold">
+        <div className="relative max-w-2xl mx-auto space-y-5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200/80 text-emergency-red text-xs font-semibold shadow-sm">
             <Radio className="w-3.5 h-3.5 animate-pulse" />
             <span>Emergency Rapid Response Ready</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            One-Thumb Emergency SOS
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto">
-            Dispatches your live coordinates to priority emergency contacts via SMS and prepares escalation if unacknowledged.
-          </p>
+          <div className="space-y-2">
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              One-Tap Emergency SOS
+            </h2>
+            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+              Instantly alert your trusted contacts and safety officer with your timestamped location — or call <strong>112</strong> directly.
+            </p>
+          </div>
 
-          <div className="pt-4 flex flex-col items-center justify-center gap-3">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={handleStartSOS}
-              className="w-48 h-48 rounded-full bg-emergency-red hover:bg-emergency-red-dark text-white font-black text-2xl tracking-wider shadow-2xl flex flex-col items-center justify-center gap-2 transform active:scale-95 transition-all animate-emergency-ring focus:outline-none focus:ring-8 focus:ring-emergency-red/30 cursor-pointer disabled:opacity-70"
-              aria-label="Trigger Emergency SOS"
+          <div className="pt-3 flex flex-col items-center justify-center gap-5">
+            <div className="relative flex items-center justify-center p-3 rounded-full bg-rose-50/80 border border-rose-100">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleStartSOS}
+                className="w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-gradient-to-br from-rose-500 via-red-600 to-red-700 hover:from-red-600 hover:to-red-800 text-white font-black text-xl sm:text-2xl tracking-wider flex flex-col items-center justify-center gap-2 transform active:scale-95 transition-all animate-emergency-ring focus:outline-none focus:ring-8 focus:ring-red-500/25 cursor-pointer disabled:opacity-70"
+                aria-label="Trigger Emergency SOS"
+              >
+                {loading ? (
+                  <Loader2 className="w-12 h-12 animate-spin" />
+                ) : (
+                  <>
+                    <AlertOctagon className="w-14 h-14 stroke-[2.2]" />
+                    <span>TRIGGER SOS</span>
+                    <span className="text-[10px] font-semibold tracking-widest uppercase text-red-100/90">
+                      5s cancel window
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div
+              className={`inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border ${
+                geo.source === 'ip_approximate' || geo.source === 'manual' || geo.error
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              }`}
             >
-              {loading ? (
-                <Loader2 className="w-12 h-12 animate-spin" />
-              ) : (
-                <>
-                  <AlertOctagon className="w-16 h-16 stroke-[2.5]" />
-                  <span>TRIGGER SOS</span>
-                </>
-              )}
-            </button>
-            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500 font-medium">
-              <Navigation className="w-3.5 h-3.5 text-brand-500" />
+              <Navigation className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {geo.latitude != null && geo.longitude != null
                   ? `${

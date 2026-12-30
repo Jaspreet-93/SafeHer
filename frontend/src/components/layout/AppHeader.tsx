@@ -18,36 +18,36 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   const { user, isAuthenticated } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <header className="sticky top-0 z-50 bg-white/85 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.08)]">
       {/* Dev & Mock Notification Banner (Mandatory Rule 5 Compliance) */}
       {isMock && (
-        <div className="bg-amber-500 text-slate-950 px-4 py-1 text-xs font-semibold text-center flex items-center justify-center gap-2">
-          <AlertTriangle className="w-3.5 h-3.5" />
-          <span>DEV ENVIRONMENT: Integrations (SMS, Push, Maps, Payments) running in [MOCK] mode.</span>
+        <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-slate-950 px-4 py-1 text-[11px] font-semibold text-center flex items-center justify-center gap-1.5 border-b border-amber-500/30">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+          <span>DEV ENVIRONMENT: Integrations (SMS, Email, Push, Maps, Payments) running in [MOCK] mode.</span>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         <div
           onClick={() => onNavigate('home')}
-          className="flex items-center gap-3 cursor-pointer"
+          className="flex items-center gap-3 cursor-pointer shrink-0 group"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-emergency-red flex items-center justify-center text-white shadow-md">
-            <Shield className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 via-brand-600 to-red-600 flex items-center justify-center text-white shadow-lg shadow-rose-500/25 group-hover:scale-105 transition-transform">
+            <Shield className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-xl tracking-tight text-slate-900">SafeHer</span>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+              <span className="font-extrabold text-lg tracking-tight text-slate-900">SafeHer</span>
+              <span className="text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80">
                 {environment}
               </span>
             </div>
-            <p className="text-xs text-slate-500 hidden sm:block">Road &amp; Travel Safety for Girls &amp; Women</p>
+            <p className="text-[11px] text-slate-500 hidden md:block leading-none mt-0.5">Road &amp; Travel Safety for Girls &amp; Women</p>
           </div>
         </div>
 
         {/* Navigation & Actions */}
-        <div className="flex items-center gap-1 overflow-x-auto whitespace-nowrap [&_button]:shrink-0 [&_a]:shrink-0">
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100/70 border border-slate-200/60 overflow-x-auto whitespace-nowrap [&_button]:shrink-0 [&_a]:shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('home')}

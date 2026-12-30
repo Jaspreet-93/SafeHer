@@ -3,7 +3,7 @@ import { ShieldAlert, HeartHandshake, EyeOff, Radio } from 'lucide-react';
 
 export const EmergencyFooter: React.FC = () => {
   return (
-    <footer className="mt-auto bg-slate-900 text-slate-400 text-xs py-8 border-t border-slate-800">
+    <footer className="mt-auto bg-gradient-to-b from-slate-900 to-slate-950 text-slate-400 text-xs py-10 border-t border-slate-800/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
           <div className="space-y-2">
