@@ -5,6 +5,7 @@ export type LocationSource =
   | 'browser_gps'
   | 'browser_network'
   | 'google_geolocation'
+  | 'ip_approximate'
   | 'manual'
   | null;
 
@@ -18,6 +19,7 @@ export interface GeoLocationState {
   permissionDenied: boolean;
   source: LocationSource;
   googleFallbackNote: string | null;
+  cityLabel: string | null;
 }
 
 export const useGeolocation = (enabled: boolean = true) => {
@@ -32,6 +34,7 @@ export const useGeolocation = (enabled: boolean = true) => {
     permissionDenied: false,
     source: null,
     googleFallbackNote: null,
+    cityLabel: null,
   });
 
   const retry = useCallback(() => {
@@ -55,6 +58,7 @@ export const useGeolocation = (enabled: boolean = true) => {
       permissionDenied: false,
       source: 'manual',
       googleFallbackNote: 'Manual location entered (NOT live GPS).',
+      cityLabel: null,
     });
   }, []);
 
@@ -66,65 +70,79 @@ export const useGeolocation = (enabled: boolean = true) => {
     let usedNetworkFallback = false;
     let triedGoogleFallback = false;
 
-    const tryGoogleFallback = async (browserErrMsg: string, denied: boolean) => {
-      if (triedGoogleFallback || cancelled) return;
-      triedGoogleFallback = true;
-
-      const accessToken = localStorage.getItem('safeher_access_token');
-      if (!accessToken) {
-        if (!cancelled) {
-          setLocation((prev) => ({
-            ...prev,
-            error: browserErrMsg,
-            loading: false,
-            permissionDenied: denied,
-            googleFallbackNote: 'Sign in and configure GOOGLE_GEOLOCATION_API_KEY to enable Google fallback.',
-          }));
-        }
-        return;
-      }
-
+    const tryIpFallback = async (browserErrMsg: string, denied: boolean) => {
       try {
-        const res = await fetch(`${API_BASE_URL}/location/geolocate-google`, {
+        const res = await fetch(`${API_BASE_URL}/location/geolocate-ip`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${accessToken}` },
         });
         if (cancelled) return;
         if (res.ok) {
           const data = await res.json();
+          const label = [data.city, data.region].filter(Boolean).join(', ') || null;
           setLocation({
             latitude: data.latitude,
             longitude: data.longitude,
-            accuracy: data.accuracy_m ?? null,
+            accuracy: data.accuracy_m ?? 10000,
             timestamp: Date.now(),
             error: null,
             loading: false,
             permissionDenied: denied,
-            source: 'google_geolocation',
-            googleFallbackNote:
-              'Using Google Geolocation API (approximate IP/network fix, not hardware GPS).',
+            source: 'ip_approximate',
+            cityLabel: label,
+            googleFallbackNote: `Approximate IP location${label ? ` (${label})` : ''} — NOT live GPS. Allow browser location for street-level accuracy.`,
           });
-          return;
+          return true;
         }
-        const body = await res.json().catch(() => ({}));
+      } catch {
+        // Fall through to honest error state
+      }
+      if (!cancelled) {
         setLocation((prev) => ({
           ...prev,
           error: browserErrMsg,
           loading: false,
           permissionDenied: denied,
-          googleFallbackNote: body.detail || 'Google Geolocation fallback is not configured.',
+          googleFallbackNote: 'Could not reach IP geolocation fallback. Enable browser location or set coordinates manually.',
         }));
-      } catch {
-        if (!cancelled) {
-          setLocation((prev) => ({
-            ...prev,
-            error: browserErrMsg,
-            loading: false,
-            permissionDenied: denied,
-            googleFallbackNote: 'Could not reach Google Geolocation fallback endpoint.',
-          }));
+      }
+      return false;
+    };
+
+    const tryGoogleFallback = async (browserErrMsg: string, denied: boolean) => {
+      if (triedGoogleFallback || cancelled) return;
+      triedGoogleFallback = true;
+
+      const accessToken = localStorage.getItem('safeher_access_token');
+      if (accessToken) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/location/geolocate-google`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (cancelled) return;
+          if (res.ok) {
+            const data = await res.json();
+            setLocation({
+              latitude: data.latitude,
+              longitude: data.longitude,
+              accuracy: data.accuracy_m ?? null,
+              timestamp: Date.now(),
+              error: null,
+              loading: false,
+              permissionDenied: denied,
+              source: 'google_geolocation',
+              cityLabel: null,
+              googleFallbackNote:
+                'Using Google Geolocation API (approximate IP/network fix, not hardware GPS).',
+            });
+            return;
+          }
+        } catch {
+          // Proceed to free IP geolocation fallback
         }
       }
+
+      await tryIpFallback(browserErrMsg, denied);
     };
 
     if (!navigator.geolocation) {
@@ -153,6 +171,7 @@ export const useGeolocation = (enabled: boolean = true) => {
           permissionDenied: false,
           source: highAccuracy ? 'browser_gps' : 'browser_network',
           googleFallbackNote: null,
+          cityLabel: null,
         });
       };
       const onErr = (error: GeolocationPositionError) => {

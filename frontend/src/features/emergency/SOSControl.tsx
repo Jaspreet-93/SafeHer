@@ -307,7 +307,17 @@ export const SOSControl: React.FC = () => {
               <Navigation className="w-3.5 h-3.5 text-brand-500" />
               <span>
                 {geo.latitude != null && geo.longitude != null
-                  ? `${geo.source === 'google_geolocation' ? 'Google Geolocation (approx)' : geo.source === 'manual' ? 'Manual (not live GPS)' : geo.source === 'browser_network' ? 'Network Location' : 'Browser GPS'}: ${geo.accuracy != null ? `±${Math.round(geo.accuracy)}m` : 'no accuracy'}`
+                  ? `${
+                      geo.source === 'google_geolocation'
+                        ? 'Google Geolocation (approx)'
+                        : geo.source === 'ip_approximate'
+                          ? `Approx IP location${geo.cityLabel ? ` (${geo.cityLabel})` : ''} — not live GPS`
+                          : geo.source === 'manual'
+                            ? 'Manual (not live GPS)'
+                            : geo.source === 'browser_network'
+                              ? 'Network Location'
+                              : 'Browser GPS'
+                    }: ${geo.source === 'ip_approximate' ? 'city-level' : geo.accuracy != null ? `±${Math.round(geo.accuracy)}m` : 'no accuracy'}`
                   : geo.error || 'Acquiring location...'}
               </span>
               {geo.latitude != null && geo.longitude != null && (

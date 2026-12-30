@@ -150,16 +150,24 @@ export const SafePlacesPage: React.FC = () => {
                 </button>
               </>
             ) : (
-              <span className="flex items-center gap-1.5 text-emerald-400">
+              <span
+                className={`flex items-center gap-1.5 ${
+                  geo.source === 'ip_approximate' || geo.source === 'manual'
+                    ? 'text-amber-300'
+                    : 'text-emerald-400'
+                }`}
+              >
                 <Navigation className="w-3.5 h-3.5" />
                 {geo.source === 'google_geolocation'
                   ? 'Google Geolocation (approx)'
-                  : geo.source === 'manual'
-                    ? 'Manual location (not live GPS)'
-                    : geo.source === 'browser_network'
-                      ? 'Network location'
-                      : 'Your GPS location'}
-                {geo.accuracy ? ` ±${Math.round(geo.accuracy)}m` : ''}
+                  : geo.source === 'ip_approximate'
+                    ? `Approx IP location${geo.cityLabel ? ` — ${geo.cityLabel}` : ''} (not live GPS)`
+                    : geo.source === 'manual'
+                      ? 'Manual location (not live GPS)'
+                      : geo.source === 'browser_network'
+                        ? 'Network location'
+                        : 'Your GPS location'}
+                {geo.accuracy && geo.source !== 'ip_approximate' ? ` ±${Math.round(geo.accuracy)}m` : ''}
               </span>
             )}
 

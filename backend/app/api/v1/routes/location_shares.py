@@ -121,6 +121,73 @@ async def geolocate_via_google(
         ) from exc
 
 
+@router.post("/geolocate-ip")
+async def geolocate_via_ip(request: Request) -> dict[str, Any]:
+    """
+    Free, no-API-key approximate IP geolocation fallback (city/ISP accuracy ONLY — NOT live GPS).
+    Used only when browser geolocation and Google Geolocation API are unavailable.
+    Never invents fake hardcoded coordinates; returns HTTP 502 when external providers fail.
+    """
+    client_ip = ""
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        candidate = fwd.split(",")[0].strip()
+        if candidate and candidate not in ("127.0.0.1", "::1", "localhost"):
+            client_ip = candidate
+    elif request.client and request.client.host not in ("127.0.0.1", "::1", "localhost"):
+        client_ip = request.client.host
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    ipwho_url = f"https://ipwho.is/{client_ip}" if client_ip else "https://ipwho.is/"
+    ipapi_url = f"https://ipapi.co/{client_ip}/json/" if client_ip else "https://ipapi.co/json/"
+
+    async with httpx.AsyncClient(timeout=6.0) as client:
+        # Provider 1: ipwho.is
+        try:
+            r1 = await client.get(ipwho_url)
+            if r1.status_code == 200:
+                d1 = r1.json()
+                if d1.get("success") is not False and d1.get("latitude") is not None and d1.get("longitude") is not None:
+                    return {
+                        "latitude": float(d1["latitude"]),
+                        "longitude": float(d1["longitude"]),
+                        "accuracy_m": 10000.0,
+                        "city": d1.get("city"),
+                        "region": d1.get("region"),
+                        "country": d1.get("country"),
+                        "source": "ip_approximate",
+                        "is_approximate": True,
+                        "recorded_at": now_iso,
+                    }
+        except Exception:
+            pass
+
+        # Provider 2: ipapi.co fallback
+        try:
+            r2 = await client.get(ipapi_url, headers={"User-Agent": "SafeHer/0.1"})
+            if r2.status_code == 200:
+                d2 = r2.json()
+                if d2.get("latitude") is not None and d2.get("longitude") is not None:
+                    return {
+                        "latitude": float(d2["latitude"]),
+                        "longitude": float(d2["longitude"]),
+                        "accuracy_m": 10000.0,
+                        "city": d2.get("city"),
+                        "region": d2.get("region"),
+                        "country": d2.get("country_name"),
+                        "source": "ip_approximate",
+                        "is_approximate": True,
+                        "recorded_at": now_iso,
+                    }
+        except Exception:
+            pass
+
+    raise HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail="Approximate IP geolocation providers are unreachable. Enable browser location or enter coordinates manually.",
+    )
+
+
 @router.get("/shared/{raw_token}", response_model=SharedLocationViewResponse)
 async def view_shared_location(
     raw_token: str,

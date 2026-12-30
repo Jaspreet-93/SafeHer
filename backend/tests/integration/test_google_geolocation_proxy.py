@@ -58,3 +58,31 @@ async def test_google_geolocation_requires_auth_and_fails_honestly_without_key(
     assert body["accuracy_m"] == 1200.0
     assert body["source"] == "google_geolocation"
     assert body["is_approximate"] is True
+
+
+@pytest.mark.asyncio
+async def test_ip_approximate_geolocation_fallback(client: AsyncClient):
+    fake_resp = MagicMock()
+    fake_resp.status_code = 200
+    fake_resp.json.return_value = {
+        "success": True,
+        "latitude": 30.7333,
+        "longitude": 76.7794,
+        "city": "Chandigarh",
+        "region": "Chandigarh",
+        "country": "India",
+    }
+
+    with patch("app.api.v1.routes.location_shares.httpx.AsyncClient") as mock_cls:
+        mock_client = AsyncMock()
+        mock_client.get.return_value = fake_resp
+        mock_cls.return_value.__aenter__.return_value = mock_client
+
+        res = await client.post("/api/v1/location/geolocate-ip")
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["source"] == "ip_approximate"
+    assert body["is_approximate"] is True
+    assert body["city"] == "Chandigarh"
+    assert body["accuracy_m"] == 10000.0
