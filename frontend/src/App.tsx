@@ -18,12 +18,11 @@ import { AssistantPage } from './features/assistant/AssistantPage';
 import { IncidentReportsPage } from './features/reports/IncidentReportsPage';
 import { OrgDashboardPage } from './features/organization/OrgDashboardPage';
 import { AdminDashboardPage } from './features/admin/AdminDashboardPage';
-import { PlansPage } from './features/billing/PlansPage';
 import { TokenActionPage } from './features/auth/TokenActionPage';
 
 export const MainContent: React.FC = () => {
   const { sessionNotice, clearSessionNotice } = useAuth();
-  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans' | 'track' | 'shared' | 'verify-email' | 'reset-password'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'auth' | 'profile' | 'ack' | 'verify' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'track' | 'shared' | 'verify-email' | 'reset-password'>('home');
   const [routeToken, setRouteToken] = useState<string>('');
 
   useEffect(() => {
@@ -68,7 +67,7 @@ export const MainContent: React.FC = () => {
         currentView={
           currentView === 'ack' || currentView === 'verify' || currentView === 'verify-email' || currentView === 'reset-password'
             ? 'home'
-            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin' | 'plans')
+            : (currentView as 'home' | 'auth' | 'profile' | 'places' | 'routes' | 'community' | 'moderation' | 'guardian' | 'assistant' | 'reports' | 'org' | 'admin')
         }
         onNavigate={(view) => {
           window.history.pushState({}, '', '/');
@@ -99,7 +98,6 @@ export const MainContent: React.FC = () => {
         {currentView === 'reports' && <IncidentReportsPage />}
         {currentView === 'org' && <OrgDashboardPage />}
         {currentView === 'admin' && <AdminDashboardPage />}
-        {currentView === 'plans' && <PlansPage />}
         {currentView === 'places' && <SafePlacesPage />}
         {currentView === 'routes' && (
           <SafeRoutesPage onMonitorInGuardian={() => setCurrentView('guardian')} />
