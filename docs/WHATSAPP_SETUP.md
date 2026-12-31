@@ -23,7 +23,15 @@ WHATSAPP_API_VERSION=v21.0
 WHATSAPP_TEMPLATE_NAME=safeher_sos_alert
 WHATSAPP_TEMPLATE_LANG=en
 WHATSAPP_WEBHOOK_VERIFY_TOKEN=<random_secret_for_webhook_verification>
+WHATSAPP_APP_SECRET=<your_meta_app_secret_for_x_hub_signature_256>
 ```
+
+## Webhook Callback Setup
+
+- **Callback URL:** `https://<your-domain>/api/v1/webhooks/whatsapp`
+- **Verify Token:** value of `WHATSAPP_WEBHOOK_VERIFY_TOKEN`
+- **Subscribed Field:** `messages` (delivers `sent` / `delivered` / `read` / `failed` status events)
+- **Signature Verification:** `POST` requests fail closed (`401`) unless `X-Hub-Signature-256` matches `WHATSAPP_APP_SECRET`.
 
 ## Meta Policy Notes
 

@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import AsyncGenerator
 
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -18,12 +18,22 @@ class Base(DeclarativeBase):
     pass
 
 
+_is_sqlite = settings.DATABASE_URL.startswith("sqlite")
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=settings.DEBUG and settings.APP_ENV == "development",
     future=True,
     pool_pre_ping=True,
+    connect_args={"timeout": 30} if _is_sqlite else {},
 )
+
+if _is_sqlite and ":memory:" not in settings.DATABASE_URL:
+    @event.listens_for(engine.sync_engine, "connect")
+    def _configure_sqlite_wal(dbapi_connection, _connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL;")
+        cursor.execute("PRAGMA busy_timeout=30000;")
+        cursor.close()
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

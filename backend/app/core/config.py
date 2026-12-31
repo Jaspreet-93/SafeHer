@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     WHATSAPP_TEMPLATE_NAME: str | None = None
     WHATSAPP_TEMPLATE_LANG: str = "en"
     WHATSAPP_WEBHOOK_VERIFY_TOKEN: str | None = None
+    WHATSAPP_APP_SECRET: str | None = None
 
     # SMS & DLT Credentials (India)
     SMS_DLT_SENDER_ID: str = "SAFEHR"
