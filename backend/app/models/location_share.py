@@ -21,6 +21,7 @@ class LocationSharingSession(Base):
         GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     label: Mapped[str] = mapped_column(String(120), default="Temporary Share", nullable=False)
+    message: Mapped[str | None] = mapped_column(String(500), nullable=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
 
     # 15m | 30m | 1h | custom | manual

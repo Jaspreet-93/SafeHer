@@ -10,6 +10,7 @@ import {
   Navigation,
   Loader2,
   MessageSquare,
+  MessageCircle,
   Copy,
   ExternalLink,
 } from 'lucide-react';
@@ -18,7 +19,7 @@ import { PoliceHandoffCard } from './PoliceHandoffCard';
 import { useGeolocation } from '../../hooks/useGeolocation';
 import { useOfflineOutbox } from '../../hooks/useOfflineOutbox';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
-import { API_BASE_URL } from '../../config/api';
+import { API_BASE_URL, buildWhatsAppUrl } from '../../config/api';
 import { DeliveryReceiptsModal, NotificationReceipt } from './DeliveryReceiptsModal';
 
 export const SOSControl: React.FC = () => {
@@ -346,6 +347,15 @@ export const SOSControl: React.FC = () => {
                   Open in Google Maps
                 </a>
               )}
+              {geo.source !== 'browser_gps' && (
+                <button
+                  type="button"
+                  onClick={geo.requestPermission}
+                  className="text-rose-700 hover:underline font-bold cursor-pointer"
+                >
+                  Allow Live GPS
+                </button>
+              )}
               {geo.error && (
                 <button
                   type="button"
@@ -440,23 +450,39 @@ export const SOSControl: React.FC = () => {
               <p className="text-[11px] text-rose-600">GPS sync warning: {tracker.error}</p>
             )}
             {trackingUrl && (
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={handleCopyTrackLink}
-                  className="flex-1 py-2 px-3 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>{copiedTrackLink ? 'Link Copied!' : 'Copy Live Track Link'}</span>
-                </button>
+              <div className="space-y-2 pt-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyTrackLink}
+                    className="flex-1 py-2.5 px-3 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>{copiedTrackLink ? 'Link Copied!' : 'Copy Live Track Link'}</span>
+                  </button>
+                  <a
+                    href={trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open</span>
+                  </a>
+                </div>
                 <a
-                  href={trackingUrl}
+                  href={buildWhatsAppUrl(
+                    `EMERGENCY SOS! I need help right now.\n` +
+                      `Live tracking: ${trackingUrl}\n` +
+                      `Maps: https://www.google.com/maps/search/?api=1&query=${geo.latitude ?? incidentData?.latitude},${geo.longitude ?? incidentData?.longitude}\n` +
+                      `Please call me immediately or dial 112.`
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold flex items-center justify-center gap-1.5"
+                  className="w-full py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold flex items-center justify-center gap-2 transition-colors"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Open</span>
+                  <MessageCircle className="w-4 h-4" />
+                  <span>Send SOS on WhatsApp (tap Send inside WhatsApp)</span>
                 </a>
               </div>
             )}
@@ -488,7 +514,14 @@ export const SOSControl: React.FC = () => {
                   className="p-3 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 hover:border-slate-300 rounded-xl flex items-center justify-between text-xs cursor-pointer transition-colors"
                 >
                   <div>
-                    <span className="font-bold text-slate-900">{notif.contact_name}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-slate-900">{notif.contact_name}</span>
+                      {notif.channel && (
+                        <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
+                          {notif.channel}
+                        </span>
+                      )}
+                    </div>
                     <span className="text-slate-500 text-[11px] block">{notif.recipient_address}</span>
                   </div>
 

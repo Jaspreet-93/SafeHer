@@ -30,3 +30,19 @@ export function parseUtcDate(iso: string): Date {
   const normalized = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
   return new Date(normalized);
 }
+
+/**
+ * Builds an official WhatsApp deep-link (works on mobile WhatsApp app & WhatsApp Web).
+ * Safe client-side handoff — the user explicitly taps Send inside WhatsApp.
+ */
+export function buildWhatsAppUrl(message: string, phone?: string | null): string {
+  const encoded = encodeURIComponent(message);
+  if (!phone) {
+    return `https://wa.me/?text=${encoded}`;
+  }
+  let digits = phone.replace(/\D/g, '');
+  if (digits.length === 10) {
+    digits = `91${digits}`;
+  }
+  return digits ? `https://wa.me/${digits}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}

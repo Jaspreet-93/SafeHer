@@ -78,3 +78,30 @@ class BaseEmailProvider(ABC):
     ) -> EmailResult:
         """Sends an emergency or transactional email alert."""
         pass
+
+
+class WhatsAppResult(BaseModel):
+    success: bool
+    provider: str
+    message_id: str | None = None
+    status: str = "sent"  # sent (accepted by API), delivered (webhook), failed
+    error_code: str | None = None
+    error_message: str | None = None
+    retryable: bool = True
+
+
+class BaseWhatsAppProvider(ABC):
+    """Abstract interface for WhatsApp Business Cloud API dispatch."""
+
+    provider_name: str = "WHATSAPP"
+
+    @abstractmethod
+    async def send_message(
+        self,
+        to_phone: str,
+        message: str,
+        *,
+        template_params: list[str] | None = None,
+    ) -> WhatsAppResult:
+        """Dispatches an emergency WhatsApp alert to the given phone number."""
+        pass

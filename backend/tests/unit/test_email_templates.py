@@ -11,6 +11,7 @@ ALL_TEMPLATES = [
     ("password_reset", {"action_url": "https://safeher.example/reset?t=xyz", "expires_in": "15 minutes"}),
     ("incident_confirmation", {"report_reference": "INC-2026-0001"}),
     ("sos_safe_update", {"user_name": "Jaspreet", "incident_id": "6fb66a2f-6fd6-431b-8c15-9217ab74f10f", "timestamp": "2026-12-30T17:29:07.523867+00:00", "notes": "User verified safety.", "outcome": "marked_safe"}),
+    ("location_share", {"user_name": "Jaspreet", "label": "Auto ride home", "message": "Heading home now", "share_url": "https://safeher.example/shared/abc", "expires_at": "2026-12-30T18:30:00Z", "last_location_at": "2026-12-30T18:00:00Z", "accuracy_m": 15}),
 ]
 
 

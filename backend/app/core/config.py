@@ -62,11 +62,20 @@ class Settings(BaseSettings):
 
     # Providers
     SMS_PROVIDER: str = "mock"
+    WHATSAPP_PROVIDER: str = "mock"  # mock | meta_cloud
     PUSH_PROVIDER: str = "mock"
     EMAIL_PROVIDER: str = "mock"
     MAPS_PROVIDER: str = "mock"
     PAYMENTS_PROVIDER: str = "mock"
     LLM_PROVIDER: str = "mock"
+
+    # Meta WhatsApp Business Cloud API (backend-only secrets; never exposed to frontend)
+    WHATSAPP_ACCESS_TOKEN: str | None = None
+    WHATSAPP_PHONE_NUMBER_ID: str | None = None
+    WHATSAPP_API_VERSION: str = "v21.0"
+    WHATSAPP_TEMPLATE_NAME: str | None = None
+    WHATSAPP_TEMPLATE_LANG: str = "en"
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN: str | None = None
 
     # SMS & DLT Credentials (India)
     SMS_DLT_SENDER_ID: str = "SAFEHR"

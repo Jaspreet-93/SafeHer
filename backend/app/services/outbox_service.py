@@ -6,6 +6,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.logging import logger
 from app.integrations.sms.dlt_provider import DLTSmsProvider
+from app.integrations.whatsapp import get_whatsapp_provider
 from app.models.incident import EmergencyNotification
 from app.services.notification_router import notification_router
 
@@ -36,14 +37,29 @@ class OutboxService:
 
         for item in queued_items:
             try:
-                # Dispatch through multi-tier notification router
-                recipient_email = item.contact.email if item.contact else None
-                send_result = await notification_router.dispatch_alert(
-                    recipient_phone=item.recipient_address,
-                    message=item.message_body,
-                    recipient_email=recipient_email,
-                    dlt_template_id=DLTSmsProvider.TEMPLATES["SOS_ALERT"]["dlt_template_id"],
-                )
+                if item.channel == "whatsapp":
+                    wa_provider = get_whatsapp_provider()
+                    wa_res = await wa_provider.send_message(
+                        to_phone=item.recipient_address,
+                        message=item.message_body,
+                    )
+                    send_result = {
+                        "success": wa_res.success,
+                        "status": wa_res.status,
+                        "message_id": wa_res.message_id,
+                        "error_message": wa_res.error_message,
+                    }
+                    if not wa_res.success and not wa_res.retryable:
+                        item.retry_count = 3
+                else:
+                    # Dispatch through multi-tier notification router
+                    recipient_email = item.contact.email if item.contact else None
+                    send_result = await notification_router.dispatch_alert(
+                        recipient_phone=item.recipient_address,
+                        message=item.message_body,
+                        recipient_email=recipient_email,
+                        dlt_template_id=DLTSmsProvider.TEMPLATES["SOS_ALERT"]["dlt_template_id"],
+                    )
 
                 if send_result["success"]:
                     item.status = send_result.get("status", "sent")

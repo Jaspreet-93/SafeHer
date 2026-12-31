@@ -176,6 +176,30 @@ class IncidentService:
             )
             db.add(notif)
 
+            if settings.WHATSAPP_PROVIDER.lower() == "meta_cloud":
+                wa_ack_token = secrets.token_urlsafe(32)
+                wa_body = (
+                    f"EMERGENCY SOS — {user_display_name}\n"
+                    f"Incident Ref: #{str(incident.id).split('-')[0].upper()}\n"
+                    f"Time (UTC): {incident.location_timestamp.isoformat()}\n"
+                    f"Coordinates: {incident.latitude:.5f}, {incident.longitude:.5f}\n"
+                    f"Google Maps: {maps_url}\n"
+                    f"Live Tracking: {track_url}\n"
+                    f"Acknowledge: {base_url}/emergency/ack/{wa_ack_token}\n"
+                    f"If unreachable, dial 112 (India emergency)."
+                )
+                db.add(
+                    EmergencyNotification(
+                        incident_id=incident.id,
+                        contact_id=contact.id,
+                        channel="whatsapp",
+                        status="queued",
+                        recipient_address=contact.phone_number,
+                        message_body=wa_body,
+                        secure_ack_token=wa_ack_token,
+                    )
+                )
+
         await db.commit()
 
         # Immediately dispatch queued items through Outbox Engine

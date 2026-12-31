@@ -5,10 +5,13 @@ from datetime import datetime, timedelta, timezone
 from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.errors import NotFoundException, SafeHerException, ValidationException
+from app.core.logging import logger
 from app.core.security import hash_token
+from app.models.contact import EmergencyContact
 from app.models.location_share import LocationShareAccessLog, LocationSharingSession
 from app.models.user import User
 from app.schemas.location_share import (
@@ -18,6 +21,7 @@ from app.schemas.location_share import (
     LocationShareSummary,
     SharedLocationViewResponse,
 )
+from app.services.email_service import EmailService
 
 STALE_AFTER_SECONDS = 120
 
@@ -47,6 +51,7 @@ def _to_summary(session: LocationSharingSession, now: datetime) -> LocationShare
     return LocationShareSummary(
         id=session.id,
         label=session.label,
+        message=session.message,
         duration_mode=session.duration_mode,
         expires_at=session.expires_at,
         revoked_at=session.revoked_at,
@@ -81,9 +86,11 @@ class LocationShareService:
         token_hash = hash_token(raw_token)
 
         has_coords = req.latitude is not None and req.longitude is not None
+        clean_message = req.message.strip() if req.message and req.message.strip() else None
         session = LocationSharingSession(
             user_id=user.id,
             label=req.label.strip(),
+            message=clean_message,
             token_hash=token_hash,
             duration_mode=req.duration_mode,
             expires_at=expires_at,
@@ -98,11 +105,85 @@ class LocationShareService:
         await db.refresh(session)
 
         share_url = f"{settings.FRONTEND_BASE_URL.rstrip('/')}/shared/{raw_token}"
+        emailed_recipients: list[str] = []
+        email_failures: list[str] = []
+
+        if req.notify_contacts or req.notify_officer:
+            recipients: list[str] = []
+            seen: set[str] = set()
+            if req.notify_contacts:
+                contacts_res = await db.execute(
+                    select(EmergencyContact).where(
+                        EmergencyContact.user_id == user.id,
+                        EmergencyContact.is_active.is_(True),
+                        EmergencyContact.location_permission != "none",
+                        EmergencyContact.email.is_not(None),
+                    )
+                )
+                for contact in contacts_res.scalars().all():
+                    em = (contact.email or "").strip().lower()
+                    if em and em not in seen:
+                        seen.add(em)
+                        recipients.append(em)
+            if req.notify_officer and settings.SAFETY_OFFICER_EMAIL:
+                officer_em = settings.SAFETY_OFFICER_EMAIL.strip().lower()
+                if officer_em and officer_em not in seen:
+                    seen.add(officer_em)
+                    recipients.append(officer_em)
+
+            if recipients:
+                user_res = await db.execute(
+                    select(User).where(User.id == user.id).options(selectinload(User.profile))
+                )
+                loaded_user = user_res.scalar_one_or_none()
+                user_name = (
+                    loaded_user.profile.full_name
+                    if loaded_user and loaded_user.profile and loaded_user.profile.full_name
+                    else user.email.split("@")[0]
+                )
+                lang = (
+                    loaded_user.profile.preferred_language
+                    if loaded_user and loaded_user.profile
+                    else "en"
+                )
+                ctx = {
+                    "user_name": user_name,
+                    "label": session.label,
+                    "message": session.message,
+                    "share_url": share_url,
+                    "expires_at": session.expires_at.isoformat() if session.expires_at else None,
+                    "last_location_at": (
+                        session.last_location_at.isoformat() if session.last_location_at else None
+                    ),
+                    "accuracy_m": session.last_accuracy_m,
+                }
+                for rcpt in recipients:
+                    try:
+                        log = await EmailService.send_templated_email(
+                            db,
+                            to_email=rcpt,
+                            template_key="location_share",
+                            context=ctx,
+                            idempotency_key=f"loc-share-{session.id}-{rcpt}",
+                            language=lang,
+                            related_entity_type="location_share",
+                            related_entity_id=str(session.id),
+                        )
+                        if log.status in ("sent", "delivered"):
+                            emailed_recipients.append(rcpt)
+                        else:
+                            email_failures.append(f"{rcpt} ({log.status})")
+                    except Exception as exc:
+                        logger.warning(f"[LOCATION SHARE EMAIL ERROR] to={rcpt} err={exc}")
+                        email_failures.append(f"{rcpt} (error)")
+
         summary = _to_summary(session, ts)
         return LocationShareCreatedResponse(
             **summary.model_dump(),
             share_token=raw_token,
             share_url=share_url,
+            emailed_recipients=emailed_recipients,
+            email_failures=email_failures,
         )
 
     @staticmethod
@@ -244,6 +325,7 @@ class LocationShareService:
 
         return SharedLocationViewResponse(
             label=session.label,
+            message=session.message,
             latitude=session.last_lat,
             longitude=session.last_lng,
             accuracy_m=session.last_accuracy_m,

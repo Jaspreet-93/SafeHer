@@ -9,6 +9,8 @@ export type LocationSource =
   | 'manual'
   | null;
 
+export type LocationPermissionState = 'granted' | 'prompt' | 'denied' | 'unsupported' | 'unknown';
+
 export interface GeoLocationState {
   latitude: number | null;
   longitude: number | null;
@@ -17,6 +19,7 @@ export interface GeoLocationState {
   error: string | null;
   loading: boolean;
   permissionDenied: boolean;
+  permissionState: LocationPermissionState;
   source: LocationSource;
   googleFallbackNote: string | null;
   cityLabel: string | null;
@@ -32,10 +35,49 @@ export const useGeolocation = (enabled: boolean = true) => {
     error: null,
     loading: enabled,
     permissionDenied: false,
+    permissionState: 'unknown',
     source: null,
     googleFallbackNote: null,
     cityLabel: null,
   });
+
+  // Track live browser geolocation permission changes (granted / prompt / denied)
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      setLocation((prev) => ({ ...prev, permissionState: 'unsupported' }));
+      return;
+    }
+    if (!navigator.permissions?.query) return;
+
+    let active = true;
+    let statusRef: PermissionStatus | null = null;
+    const syncState = () => {
+      if (!active || !statusRef) return;
+      const state = statusRef.state as LocationPermissionState;
+      setLocation((prev) => ({
+        ...prev,
+        permissionState: state,
+        permissionDenied: state === 'denied',
+      }));
+    };
+
+    navigator.permissions
+      .query({ name: 'geolocation' as PermissionName })
+      .then((status) => {
+        if (!active) return;
+        statusRef = status;
+        syncState();
+        status.addEventListener('change', syncState);
+      })
+      .catch(() => {
+        // Older browsers may reject permissions.query for geolocation
+      });
+
+    return () => {
+      active = false;
+      statusRef?.removeEventListener('change', syncState);
+    };
+  }, []);
 
   const retry = useCallback(() => {
     setLocation((prev) => ({
@@ -47,8 +89,49 @@ export const useGeolocation = (enabled: boolean = true) => {
     setAttempt((n) => n + 1);
   }, []);
 
+  // Explicitly triggers the browser permission prompt for fresh high-accuracy GPS
+  const requestPermission = useCallback(() => {
+    if (!navigator.geolocation) {
+      retry();
+      return;
+    }
+    setLocation((prev) => ({ ...prev, loading: true, error: null, googleFallbackNote: null }));
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: position.timestamp,
+          error: null,
+          loading: false,
+          permissionDenied: false,
+          permissionState: 'granted',
+          source: 'browser_gps',
+          googleFallbackNote: null,
+          cityLabel: null,
+        });
+        setAttempt((n) => n + 1);
+      },
+      (err) => {
+        const denied = err.code === err.PERMISSION_DENIED;
+        setLocation((prev) => ({
+          ...prev,
+          loading: false,
+          permissionDenied: denied,
+          permissionState: denied ? 'denied' : prev.permissionState,
+          error: denied
+            ? 'Location permission blocked. Click the lock icon next to the address bar → Allow Location, then tap Retry.'
+            : 'High-accuracy GPS unavailable on this device. Move outdoors or enable Windows/Phone Location Services.',
+        }));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }, [retry]);
+
   const setManualLocation = useCallback((lat: number, lng: number) => {
-    setLocation({
+    setLocation((prev) => ({
+      ...prev,
       latitude: lat,
       longitude: lng,
       accuracy: null,
@@ -59,7 +142,7 @@ export const useGeolocation = (enabled: boolean = true) => {
       source: 'manual',
       googleFallbackNote: 'Manual location entered (NOT live GPS).',
       cityLabel: null,
-    });
+    }));
   }, []);
 
   useEffect(() => {
@@ -79,7 +162,8 @@ export const useGeolocation = (enabled: boolean = true) => {
         if (res.ok) {
           const data = await res.json();
           const label = [data.city, data.region].filter(Boolean).join(', ') || null;
-          setLocation({
+          setLocation((prev) => ({
+            ...prev,
             latitude: data.latitude,
             longitude: data.longitude,
             accuracy: data.accuracy_m ?? 10000,
@@ -87,10 +171,11 @@ export const useGeolocation = (enabled: boolean = true) => {
             error: null,
             loading: false,
             permissionDenied: denied,
+            permissionState: denied ? 'denied' : prev.permissionState,
             source: 'ip_approximate',
             cityLabel: label,
             googleFallbackNote: `Approximate IP location${label ? ` (${label})` : ''} — NOT live GPS. Allow browser location for street-level accuracy.`,
-          });
+          }));
           return true;
         }
       } catch {
@@ -125,7 +210,8 @@ export const useGeolocation = (enabled: boolean = true) => {
             sessionStorage.setItem('safeher_google_geo_503', '1');
           } else if (res.ok) {
             const data = await res.json();
-            setLocation({
+            setLocation((prev) => ({
+              ...prev,
               latitude: data.latitude,
               longitude: data.longitude,
               accuracy: data.accuracy_m ?? null,
@@ -133,11 +219,12 @@ export const useGeolocation = (enabled: boolean = true) => {
               error: null,
               loading: false,
               permissionDenied: denied,
+              permissionState: denied ? 'denied' : prev.permissionState,
               source: 'google_geolocation',
               cityLabel: null,
               googleFallbackNote:
                 'Using Google Geolocation API (approximate IP/network fix, not hardware GPS).',
-            });
+            }));
             return;
           }
         } catch {
@@ -159,8 +246,8 @@ export const useGeolocation = (enabled: boolean = true) => {
       }
       const options: PositionOptions = {
         enableHighAccuracy: highAccuracy,
-        timeout: highAccuracy ? 7000 : 12000,
-        maximumAge: highAccuracy ? 10000 : 60000,
+        timeout: highAccuracy ? 15000 : 12000,
+        maximumAge: highAccuracy ? 0 : 30000,
       };
       const handleSuccess = (position: GeolocationPosition) => {
         if (cancelled) return;
@@ -172,6 +259,7 @@ export const useGeolocation = (enabled: boolean = true) => {
           error: null,
           loading: false,
           permissionDenied: false,
+          permissionState: 'granted',
           source: highAccuracy ? 'browser_gps' : 'browser_network',
           googleFallbackNote: null,
           cityLabel: null,
@@ -222,5 +310,5 @@ export const useGeolocation = (enabled: boolean = true) => {
     };
   }, [enabled, attempt]);
 
-  return { ...location, retry, setManualLocation };
+  return { ...location, retry, requestPermission, setManualLocation };
 };

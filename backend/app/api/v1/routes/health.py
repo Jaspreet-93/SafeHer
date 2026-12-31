@@ -33,6 +33,7 @@ async def get_health() -> HealthResponse:
         version="0.1.0",
         integrations={
             "sms": f"[{settings.SMS_PROVIDER.upper()}]",
+            "whatsapp": f"[{settings.WHATSAPP_PROVIDER.upper()}]",
             "push": f"[{settings.PUSH_PROVIDER.upper()}]",
             "email": f"[{settings.EMAIL_PROVIDER.upper()}]",
             "maps": f"[{settings.MAPS_PROVIDER.upper()}]",

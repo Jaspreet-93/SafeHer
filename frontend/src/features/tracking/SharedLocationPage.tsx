@@ -3,12 +3,13 @@
  * Enforces honest age/accuracy/stale display and 410 Gone expired/revoked state.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Clock, Loader2, Navigation, Phone, Shield } from 'lucide-react';
-import { API_BASE_URL } from '../../config/api';
+import { AlertTriangle, Clock, Loader2, MessageSquare, Navigation, Phone, Shield } from 'lucide-react';
+import { API_BASE_URL, parseUtcDate } from '../../config/api';
 import { LiveTrackingMap, TrailPoint } from './LiveTrackingMap';
 
 interface SharedPayload {
   label: string;
+  message?: string | null;
   latitude: number | null;
   longitude: number | null;
   accuracy_m: number | null;
@@ -109,11 +110,20 @@ export const SharedLocationPage: React.FC<SharedLocationPageProps> = ({ token })
           {data.expires_at && (
             <span className="inline-flex items-center gap-1 text-slate-300">
               <Clock className="w-3.5 h-3.5" />
-              Expires {new Date(data.expires_at).toLocaleTimeString()}
+              Expires {parseUtcDate(data.expires_at).toLocaleTimeString()}
             </span>
           )}
         </div>
       </div>
+
+      {data.message && (
+        <div className="bg-sky-950/60 border-b border-sky-700/60 px-4 py-2.5 text-xs sm:text-sm text-sky-100">
+          <div className="max-w-4xl mx-auto flex items-start gap-2">
+            <MessageSquare className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" />
+            <span>{data.message}</span>
+          </div>
+        </div>
+      )}
 
       {data.is_stale && (
         <div className="bg-amber-900/50 border-b border-amber-600/60 px-4 py-2 text-xs text-amber-100">
@@ -141,7 +151,7 @@ export const SharedLocationPage: React.FC<SharedLocationPageProps> = ({ token })
       </div>
 
       <div className="p-4 border-t border-slate-800">
-        <div className="max-w-4xl mx-auto flex gap-3">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row gap-3">
           {data.latitude != null && data.longitude != null && (
             <a
               href={`https://www.google.com/maps?q=${data.latitude},${data.longitude}`}

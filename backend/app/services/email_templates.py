@@ -670,4 +670,93 @@ def render_email_template(
         text = f"{copy[0]}\nReference ID: {context.get('report_reference') or 'N/A'}\nSign in to SafeHer to review or delete your private report."
         return RenderedEmail("incident_confirmation", lang, copy[0], html, text)
 
+    if template_key == "location_share":
+        raw_name = str(context.get("user_name") or "A SafeHer user")
+        raw_label = str(context.get("label") or "Live Location Share")
+        raw_msg = str(context.get("message") or "").strip()
+        share_url = _safe_url(context.get("share_url"))
+        raw_exp = context.get("expires_at")
+        if raw_exp:
+            exp_primary, exp_utc = _format_human_timestamp(raw_exp)
+            exp_display = f"{exp_primary} ({exp_utc})" if exp_utc else exp_primary
+            exp_html = f"<strong>{escape(exp_primary)}</strong>" + (
+                f' <span style="color:#64748b;font-size:12px;">({escape(exp_utc)})</span>' if exp_utc else ""
+            )
+        else:
+            exp_display = "Until manually stopped"
+            exp_html = "<strong>Until manually stopped</strong>"
+
+        raw_loc_ts = context.get("last_location_at")
+        accuracy = context.get("accuracy_m")
+        if raw_loc_ts:
+            loc_primary, loc_utc = _format_human_timestamp(raw_loc_ts)
+            acc_note = f" · ±{int(accuracy)}m" if accuracy is not None else ""
+            loc_html = f"<strong>{escape(loc_primary)}</strong>{escape(acc_note)}" + (
+                f'<div style="font-size:12px;color:#64748b;margin-top:2px;">{escape(loc_utc)}</div>' if loc_utc else ""
+            )
+            loc_text = f"{loc_primary}{acc_note}"
+        else:
+            loc_html = '<span style="color:#b45309;">Waiting for initial GPS fix</span>'
+            loc_text = "Waiting for initial GPS fix"
+
+        copy = {
+            "en": (
+                f"SafeHer Live Location: {raw_name} — {raw_label}",
+                "Live Location Share",
+                f"{raw_name} shared their live location",
+                ("Session", "Expires", "Last Fix", "Message"),
+                "Open Live Location",
+            ),
+            "hi": (
+                f"SafeHer लाइव लोकेशन: {raw_name} — {raw_label}",
+                "लाइव लोकेशन शेयर",
+                f"{raw_name} ने अपनी लाइव लोकेशन साझा की",
+                ("सत्र", "समाप्ति समय", "अंतिम स्थान", "संदेश"),
+                "लाइव लोकेशन खोलें",
+            ),
+            "pa": (
+                f"SafeHer ਲਾਈਵ ਲੋਕੇਸ਼ਨ: {raw_name} — {raw_label}",
+                "ਲਾਈਵ ਲੋਕੇਸ਼ਨ ਸਾਂਝੀ",
+                f"{raw_name} ਨੇ ਆਪਣੀ ਲਾਈਵ ਲੋਕੇਸ਼ਨ ਸਾਂਝੀ ਕੀਤੀ",
+                ("ਸੈਸ਼ਨ", "ਮਿਆਦ", "ਆਖਰੀ ਟਿਕਾਣਾ", "ਸੁਨੇਹਾ"),
+                "ਲਾਈਵ ਲੋਕੇਸ਼ਨ ਖੋਲ੍ਹੋ",
+            ),
+        }[lang]
+        subj, badge, heading, row_labels, cta_text = copy
+
+        rows: list[tuple[str, str]] = [
+            (row_labels[0], f"<strong>{_esc(raw_label)}</strong>"),
+            (row_labels[1], exp_html),
+            (row_labels[2], loc_html),
+        ]
+        if raw_msg:
+            rows.append(
+                (
+                    row_labels[3],
+                    f'<div style="background:#ffffff;border-left:3px solid #0284c7;padding:8px 12px;border-radius:6px;color:#0f172a;">{escape(raw_msg)}</div>',
+                )
+            )
+        body_html = _summary_card_html(rows)
+        html = _wrap_html(
+            lang=lang,
+            accent="#0284c7",
+            badge=badge,
+            heading=heading,
+            body_html=body_html,
+            cta_label=cta_text if share_url else None,
+            cta_url=context.get("share_url"),
+            show_112=True,
+            footer_note=footer,
+        )
+        msg_line = f"Message: {raw_msg}\n" if raw_msg else ""
+        text = (
+            f"{subj}\n"
+            f"Expires: {exp_display}\n"
+            f"Last Fix: {loc_text}\n"
+            f"{msg_line}"
+            f"Live Link: {context.get('share_url') if share_url else 'Unavailable'}\n"
+            "Emergency (India): Call 112"
+        )
+        return RenderedEmail("location_share", lang, subj, html, text)
+
     raise ValueError(f"Unknown email template_key: '{template_key}'")

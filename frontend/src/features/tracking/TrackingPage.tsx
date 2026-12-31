@@ -252,7 +252,7 @@ export const TrackingPage: React.FC = () => {
       {/* Action bar */}
       {latestPoint && (
         <div className="p-4 bg-slate-900 border-t border-slate-800">
-          <div className="max-w-4xl mx-auto flex gap-3">
+          <div className="max-w-4xl mx-auto flex flex-col sm:flex-row gap-3">
             <a
               href={googleMapsUrl!}
               target="_blank"

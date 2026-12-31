@@ -39,6 +39,7 @@ async def test_hashed_token_viewer_log_stale_flag_and_revoke(
             "/api/v1/location/shares",
             json={
                 "label": "Walk home",
+                "message": "Taking main road home",
                 "duration_mode": "15m",
                 "latitude": 28.6139,
                 "longitude": 77.2090,
@@ -49,6 +50,7 @@ async def test_hashed_token_viewer_log_stale_flag_and_revoke(
     ).json()
     raw_token = created["share_token"]
     session_id = uuid.UUID(created["id"])
+    assert created["message"] == "Taking main road home"
 
     # 2. Token MUST be stored hashed, never plaintext
     db_row = (
@@ -59,10 +61,11 @@ async def test_hashed_token_viewer_log_stale_flag_and_revoke(
     assert db_row.token_hash != raw_token
     assert db_row.token_hash == hash_token(raw_token)
 
-    # 3. Public viewer read returns location + logs access
+    # 3. Public viewer read returns location + message + logs access
     view1 = await client.get(f"/api/v1/location/shared/{raw_token}")
     assert view1.status_code == 200
     assert view1.json()["latitude"] == pytest.approx(28.6139)
+    assert view1.json()["message"] == "Taking main road home"
     assert view1.json()["is_stale"] is False
 
     log_count = (
