@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../../config/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { EmailMonitoringPanel } from './EmailMonitoringPanel';
 import { SafetyAnalyticsPanel } from './SafetyAnalyticsPanel';
+import { WhatsAppAttachPanel } from './WhatsAppAttachPanel';
 
 interface OrgRow {
   id: string;
@@ -125,10 +126,12 @@ export const AdminDashboardPage: React.FC = () => {
               })}
             </div>
             <p className="text-[11px] text-slate-400">
-              One-tap WhatsApp sharing (<code className="text-emerald-300">wa.me</code>) is active inside SOS &amp; Trip Guardian. Automated Meta WhatsApp Cloud API requires <code className="text-slate-200">WHATSAPP_PROVIDER=meta_cloud</code> + credentials in <code className="text-slate-200">backend/.env</code> (see <code className="text-slate-200">docs/WHATSAPP_SETUP.md</code>).
+              One-tap WhatsApp sharing (<code className="text-emerald-300">wa.me</code>) is active inside SOS &amp; Trip Guardian. Attach official Meta WhatsApp Cloud API below for automated alerts.
             </p>
           </div>
         )}
+
+        <WhatsAppAttachPanel />
 
         {error && (
           <div className="p-3 rounded-xl bg-rose-900/40 border border-rose-700 text-rose-200 flex gap-2">

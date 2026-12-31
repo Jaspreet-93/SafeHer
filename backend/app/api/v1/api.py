@@ -20,6 +20,7 @@ from app.api.v1.routes import (
     places,
     users,
     webhooks,
+    whatsapp_admin,
 )
 
 api_router = APIRouter()
@@ -34,6 +35,7 @@ api_router.include_router(location_shares.router)
 api_router.include_router(webhooks.router)
 api_router.include_router(email.email_webhook_router)
 api_router.include_router(email.email_admin_router)
+api_router.include_router(whatsapp_admin.whatsapp_admin_router)
 api_router.include_router(places.router)
 api_router.include_router(community.router)
 api_router.include_router(guardian.journeys_router)
