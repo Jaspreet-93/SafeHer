@@ -134,12 +134,14 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           </div>
         </button>
 
-        {/* Laptop / Desktop Horizontal Nav (lg+) */}
+        {/* Laptop / Desktop Horizontal Nav (xl+ prevents clipping on 1024-1279px screens) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-0.5 p-1 rounded-2xl bg-slate-100/70 border border-slate-200/60 overflow-x-auto whitespace-nowrap [&_button]:shrink-0 [&_a]:shrink-0"
+          className="hidden xl:flex items-center gap-0.5 p-1 rounded-2xl bg-slate-100/70 border border-slate-200/60 whitespace-nowrap [&_button]:shrink-0 [&_a]:shrink-0"
         >
-          {visibleItems.map((item) => {
+          {visibleItems
+            .filter((item) => item.id !== 'admin')
+            .map((item) => {
             const Icon = item.icon;
             const active = currentView === item.id;
             return (
@@ -160,6 +162,22 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
         {/* Right Controls (All Screen Sizes) */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Always-visible Admin Panel shortcut for signed-in admins (every screen size) */}
+          {user?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => handleNav('admin')}
+              className={`flex px-2.5 py-2 rounded-xl text-xs font-bold items-center gap-1.5 border transition-colors cursor-pointer ${
+                currentView === 'admin'
+                  ? 'bg-indigo-600 border-indigo-700 text-white shadow-sm'
+                  : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+              }`}
+            >
+              <Shield className="w-4 h-4" />
+              <span>Admin</span>
+            </button>
+          )}
+
           {/* Desktop Account Button */}
           {isAuthenticated ? (
             <button
@@ -199,24 +217,26 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             <span>Call 112</span>
           </a>
 
-          {/* Mobile & Tablet Menu Button (< lg) */}
+          {/* Mobile, Tablet & Compact Laptop Menu Button (< xl) */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileMenuOpen}
-            className="lg:hidden p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+            className="xl:hidden p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Responsive Mobile & Tablet Drawer */}
+      {/* Responsive Mobile, Tablet & Compact Laptop Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-3 sm:px-6 py-3 shadow-lg">
+        <div className="xl:hidden border-t border-slate-200 bg-white px-3 sm:px-6 py-3 shadow-lg">
           <div className="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {visibleItems.map((item) => {
+            {visibleItems
+            .filter((item) => item.id !== 'admin')
+            .map((item) => {
               const Icon = item.icon;
               const active = currentView === item.id;
               return (

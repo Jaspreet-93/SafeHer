@@ -74,8 +74,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
     },
     {
       view: 'guardian' as const,
-      title: 'Share Live Link',
-      desc: 'Temporary, revocable location link (15m, 30m, 1h, or manual stop) with accuracy.',
+      title: 'Share Live & WhatsApp',
+      desc: 'Share live location with a custom message via WhatsApp, email, or a revocable link (15m / 30m / 1h / manual).',
       icon: Share2,
       gradient: 'from-emerald-500 to-teal-600',
       shadow: 'shadow-emerald-500/20',

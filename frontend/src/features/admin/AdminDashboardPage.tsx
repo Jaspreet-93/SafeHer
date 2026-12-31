@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Loader2, Shield } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, MessageCircle, Shield } from 'lucide-react';
 import { API_BASE_URL } from '../../config/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { EmailMonitoringPanel } from './EmailMonitoringPanel';
@@ -35,6 +35,7 @@ export const AdminDashboardPage: React.FC = () => {
   const { token, user } = useAuth();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [logs, setLogs] = useState<AuditEntry[]>([]);
+  const [integrations, setIntegrations] = useState<Record<string, string> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,13 +49,18 @@ export const AdminDashboardPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [ovRes, logRes] = await Promise.all([
+      const [ovRes, logRes, healthRes] = await Promise.all([
         fetch(`${API_BASE_URL}/admin/overview`, { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`${API_BASE_URL}/admin/audit-logs`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE_URL}/health`),
       ]);
       if (!ovRes.ok) throw new Error(`HTTP ${ovRes.status}`);
       setOverview(await ovRes.json());
       if (logRes.ok) setLogs(await logRes.json());
+      if (healthRes.ok) {
+        const h = await healthRes.json();
+        setIntegrations(h.integrations ?? null);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load admin overview.');
     } finally {
@@ -94,6 +100,35 @@ export const AdminDashboardPage: React.FC = () => {
         <h1 className="text-2xl font-black flex items-center gap-2">
           <Shield className="w-6 h-6 text-indigo-400" /> Platform Admin Dashboard
         </h1>
+
+        {integrations && (
+          <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-2">
+            <div className="font-bold text-white flex items-center gap-2 text-xs">
+              <MessageCircle className="w-4 h-4 text-emerald-400" />
+              <span>Messaging &amp; Integration Channels</span>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[11px]">
+              {Object.entries(integrations).map(([k, v]) => {
+                const isLive = v !== '[MOCK]';
+                return (
+                  <span
+                    key={k}
+                    className={`px-2.5 py-1 rounded-full border font-semibold ${
+                      isLive
+                        ? 'bg-emerald-950/70 border-emerald-600 text-emerald-200'
+                        : 'bg-amber-950/50 border-amber-700 text-amber-200'
+                    }`}
+                  >
+                    {k.toUpperCase()}: {v}
+                  </span>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-slate-400">
+              One-tap WhatsApp sharing (<code className="text-emerald-300">wa.me</code>) is active inside SOS &amp; Trip Guardian. Automated Meta WhatsApp Cloud API requires <code className="text-slate-200">WHATSAPP_PROVIDER=meta_cloud</code> + credentials in <code className="text-slate-200">backend/.env</code> (see <code className="text-slate-200">docs/WHATSAPP_SETUP.md</code>).
+            </p>
+          </div>
+        )}
 
         {error && (
           <div className="p-3 rounded-xl bg-rose-900/40 border border-rose-700 text-rose-200 flex gap-2">
