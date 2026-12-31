@@ -36,6 +36,8 @@ export const TrackingPage: React.FC = () => {
   const shareToken = params.get('token');
 
   const [trail, setTrail] = useState<TrailPoint[]>([]);
+  const [triggerFallback, setTriggerFallback] = useState<TrailPoint | null>(null);
+  const [incidentStatus, setIncidentStatus] = useState<string | null>(null);
   const [safety, setSafety] = useState<SafetyData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,6 +60,21 @@ export const TrackingPage: React.FC = () => {
       if (!res.ok) throw new Error(res.status === 403 ? 'Invalid tracking link.' : `Error ${res.status}`);
       const data = await res.json();
       setTrail(data.updates ?? []);
+      setIncidentStatus(data.incident_status ?? null);
+      if (
+        data.trigger_latitude != null &&
+        data.trigger_longitude != null &&
+        data.trigger_timestamp
+      ) {
+        setTriggerFallback({
+          id: 'sos-trigger',
+          latitude: data.trigger_latitude,
+          longitude: data.trigger_longitude,
+          sequence: 0,
+          recorded_at: data.trigger_timestamp,
+          accuracy_metres: data.trigger_accuracy_m ?? null,
+        });
+      }
       setLastUpdated(new Date());
       setError(null);
     } catch (err) {
@@ -128,8 +145,10 @@ export const TrackingPage: React.FC = () => {
     };
   }, [incidentId, shareToken]);
 
-  // Derived state
-  const latestPoint = trail[trail.length - 1] ?? null;
+  // Derived state — show initial SOS trigger pin if live breadcrumb pings haven't arrived yet
+  const effectiveTrail = trail.length > 0 ? trail : triggerFallback ? [triggerFallback] : [];
+  const usingTriggerFallback = trail.length === 0 && triggerFallback != null;
+  const latestPoint = effectiveTrail[effectiveTrail.length - 1] ?? null;
   const ageSeconds = latestPoint
     ? Math.max(0, Math.floor((nowMs - parseUtcDate(latestPoint.recorded_at).getTime()) / 1000))
     : null;
@@ -153,7 +172,7 @@ export const TrackingPage: React.FC = () => {
     );
   }
 
-  if (error && trail.length === 0) {
+  if (error && effectiveTrail.length === 0) {
     return <ErrorState message={error} />;
   }
 
@@ -207,7 +226,21 @@ export const TrackingPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Stale / Transient Error Notice */}
+      {/* Stale / Trigger-Fallback / Transient Error Notice */}
+      {incidentStatus && incidentStatus !== 'active' && (
+        <div className="bg-emerald-950/70 border-b border-emerald-700/60 px-4 py-2 text-xs text-emerald-100">
+          <div className="max-w-4xl mx-auto">
+            Incident status: <strong className="uppercase">{incidentStatus}</strong> — showing recorded coordinates.
+          </div>
+        </div>
+      )}
+      {usingTriggerFallback && (
+        <div className="bg-sky-950/70 border-b border-sky-700/60 px-4 py-2 text-xs text-sky-100">
+          <div className="max-w-4xl mx-auto">
+            Showing initial SOS trigger location while waiting for continuous live GPS updates.
+          </div>
+        </div>
+      )}
       {isStale && latestPoint && (
         <div className="bg-amber-900/50 border-b border-amber-600/60 px-4 py-2 text-xs text-amber-100">
           <div className="max-w-4xl mx-auto flex items-center gap-2">
@@ -219,7 +252,7 @@ export const TrackingPage: React.FC = () => {
           </div>
         </div>
       )}
-      {error && trail.length > 0 && (
+      {error && effectiveTrail.length > 0 && (
         <div className="bg-rose-950/80 border-b border-rose-700 px-4 py-1.5 text-xs text-rose-200">
           <div className="max-w-4xl mx-auto">Connection issue ({error}) — showing last received coordinates.</div>
         </div>
@@ -228,9 +261,9 @@ export const TrackingPage: React.FC = () => {
       {/* Map */}
       <div className="flex-1 p-4">
         <div className="max-w-4xl mx-auto w-full" style={{ height: '65vh', minHeight: '480px' }}>
-          {trail.length > 0 ? (
+          {effectiveTrail.length > 0 ? (
             <LiveTrackingMap
-              trail={trail}
+              trail={effectiveTrail}
               safetyScore={safety?.safety_score ?? null}
               nearestSafePlaceName={safety?.nearest_safe_place_name ?? null}
               nearestSafePlaceId={safety?.nearest_safe_place_id ?? null}

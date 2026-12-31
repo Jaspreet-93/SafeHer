@@ -35,6 +35,11 @@ class LocationTrailResponse(BaseModel):
     incident_id: uuid.UUID
     total_pings: int
     updates: list[LocationUpdateResponse]
+    incident_status: str | None = None
+    trigger_latitude: float | None = None
+    trigger_longitude: float | None = None
+    trigger_accuracy_m: float | None = None
+    trigger_timestamp: datetime | None = None
 
 
 class RouteSafetyScore(BaseModel):

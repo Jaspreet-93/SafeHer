@@ -133,6 +133,11 @@ async def get_location_trail(
         incident_id=incident_id,
         total_pings=len(trail),
         updates=[LocationUpdateResponse.model_validate(u) for u in trail],
+        incident_status=incident.status,
+        trigger_latitude=incident.latitude,
+        trigger_longitude=incident.longitude,
+        trigger_accuracy_m=incident.accuracy_meters,
+        trigger_timestamp=incident.location_timestamp,
     )
 
 

@@ -42,6 +42,9 @@ export const LocationSharingPanel: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [copiedKey, setCopiedKey] = useState<'link' | 'msg' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pingCount, setPingCount] = useState(0);
+  const [lastPingAt, setLastPingAt] = useState<Date | null>(null);
+  const [pingError, setPingError] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
     if (!token || !isAuthenticated) {
@@ -68,29 +71,52 @@ export const LocationSharingPanel: React.FC = () => {
     .map((s) => s.id)
     .join(',');
 
-  // Auto-push fresh GPS coordinates to active sharing sessions every 10s while panel is open
+  // Auto-push fresh GPS coordinates to active sharing sessions every 5s while panel is open
   useEffect(() => {
     if (!token || geo.latitude == null || geo.longitude == null || !activeIdsKey) return;
     const activeIds = activeIdsKey.split(',');
+    let cancelled = false;
 
-    const pushAll = () => {
-      activeIds.forEach((id) => {
-        void fetch(`${API_BASE_URL}/location/shares/${id}/ping`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-          body: JSON.stringify({
-            latitude: geo.latitude,
-            longitude: geo.longitude,
-            accuracy_m: geo.accuracy,
-          }),
-        });
-      });
+    const pushAll = async () => {
+      for (const id of activeIds) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/location/shares/${id}/ping`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              latitude: geo.latitude,
+              longitude: geo.longitude,
+              accuracy_m: geo.accuracy,
+            }),
+          });
+          if (cancelled) return;
+          if (res.status === 410) {
+            setPingError('A sharing session expired or was stopped.');
+            void loadSessions();
+            continue;
+          }
+          if (!res.ok) {
+            setPingError(`Location sync failed (HTTP ${res.status}).`);
+            continue;
+          }
+          setPingCount((c) => c + 1);
+          setLastPingAt(new Date());
+          setPingError(null);
+        } catch {
+          if (!cancelled) {
+            setPingError('Network error while syncing live location.');
+          }
+        }
+      }
     };
 
-    pushAll();
-    const timer = setInterval(pushAll, 10000);
-    return () => clearInterval(timer);
-  }, [token, geo.latitude, geo.longitude, geo.accuracy, activeIdsKey]);
+    void pushAll();
+    const timer = setInterval(() => void pushAll(), 5000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [token, geo.latitude, geo.longitude, geo.accuracy, activeIdsKey, loadSessions]);
 
   const buildShareText = (url: string, note: string, sessionLabel: string) => {
     const lines = [`SafeHer Live Location — ${sessionLabel}`];
@@ -246,10 +272,21 @@ export const LocationSharingPanel: React.FC = () => {
 
       {activeCount > 0 && (
         <div className="p-3 rounded-xl bg-amber-900/40 border border-amber-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-amber-100">
-          <span className="font-bold flex items-center gap-1.5">
-            <Navigation className="w-4 h-4 animate-pulse" />
-            {activeCount} active location sharing link(s)
-          </span>
+          <div className="space-y-0.5">
+            <span className="font-bold flex items-center gap-1.5">
+              <Navigation className="w-4 h-4 animate-pulse" />
+              {activeCount} active location sharing link(s)
+            </span>
+            <p className="text-[11px] opacity-90">
+              {pingError
+                ? `Sync warning: ${pingError}`
+                : lastPingAt
+                  ? `Synced ${pingCount} live update(s) · last at ${lastPingAt.toLocaleTimeString()}`
+                  : geo.latitude != null
+                    ? 'Sending initial coordinates…'
+                    : 'Waiting for location fix to begin syncing…'}
+            </p>
+          </div>
           <button
             type="button"
             onClick={handleStopAll}

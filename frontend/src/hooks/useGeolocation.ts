@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '../config/api';
 
 export type LocationSource =
@@ -27,6 +27,11 @@ export interface GeoLocationState {
 
 export const useGeolocation = (enabled: boolean = true) => {
   const [attempt, setAttempt] = useState(0);
+  // Tracks whether a real browser GPS/network fix was acquired so transient watch
+  // timeouts or fallbacks NEVER overwrite accurate coordinates with approximate IP data.
+  const hasBrowserFixRef = useRef(false);
+  const manualOverrideRef = useRef(false);
+
   const [location, setLocation] = useState<GeoLocationState>({
     latitude: null,
     longitude: null,
@@ -80,6 +85,8 @@ export const useGeolocation = (enabled: boolean = true) => {
   }, []);
 
   const retry = useCallback(() => {
+    manualOverrideRef.current = false;
+    hasBrowserFixRef.current = false;
     setLocation((prev) => ({
       ...prev,
       loading: true,
@@ -95,9 +102,11 @@ export const useGeolocation = (enabled: boolean = true) => {
       retry();
       return;
     }
+    manualOverrideRef.current = false;
     setLocation((prev) => ({ ...prev, loading: true, error: null, googleFallbackNote: null }));
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        hasBrowserFixRef.current = true;
         setLocation({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -111,6 +120,8 @@ export const useGeolocation = (enabled: boolean = true) => {
           googleFallbackNote: null,
           cityLabel: null,
         });
+        // Restart watch in background to keep streaming fresh GPS coordinates
+        // (hasBrowserFixRef stays true so a transient timeout won't clobber this fix)
         setAttempt((n) => n + 1);
       },
       (err) => {
@@ -130,6 +141,7 @@ export const useGeolocation = (enabled: boolean = true) => {
   }, [retry]);
 
   const setManualLocation = useCallback((lat: number, lng: number) => {
+    manualOverrideRef.current = true;
     setLocation((prev) => ({
       ...prev,
       latitude: lat,
@@ -154,11 +166,12 @@ export const useGeolocation = (enabled: boolean = true) => {
     let triedGoogleFallback = false;
 
     const tryIpFallback = async (browserErrMsg: string, denied: boolean) => {
+      if (hasBrowserFixRef.current || manualOverrideRef.current || cancelled) return false;
       try {
         const res = await fetch(`${API_BASE_URL}/location/geolocate-ip`, {
           method: 'POST',
         });
-        if (cancelled) return;
+        if (cancelled || hasBrowserFixRef.current || manualOverrideRef.current) return false;
         if (res.ok) {
           const data = await res.json();
           const label = [data.city, data.region].filter(Boolean).join(', ') || null;
@@ -181,20 +194,23 @@ export const useGeolocation = (enabled: boolean = true) => {
       } catch {
         // Fall through to honest error state
       }
-      if (!cancelled) {
+      if (!cancelled && !hasBrowserFixRef.current && !manualOverrideRef.current) {
         setLocation((prev) => ({
           ...prev,
           error: browserErrMsg,
           loading: false,
           permissionDenied: denied,
-          googleFallbackNote: 'Could not reach IP geolocation fallback. Enable browser location or set coordinates manually.',
+          googleFallbackNote:
+            'Could not reach IP geolocation fallback. Enable browser location or set coordinates manually.',
         }));
       }
       return false;
     };
 
     const tryGoogleFallback = async (browserErrMsg: string, denied: boolean) => {
-      if (triedGoogleFallback || cancelled) return;
+      if (triedGoogleFallback || cancelled || hasBrowserFixRef.current || manualOverrideRef.current) {
+        return;
+      }
       triedGoogleFallback = true;
 
       const accessToken = localStorage.getItem('safeher_access_token');
@@ -205,7 +221,7 @@ export const useGeolocation = (enabled: boolean = true) => {
             method: 'POST',
             headers: { Authorization: `Bearer ${accessToken}` },
           });
-          if (cancelled) return;
+          if (cancelled || hasBrowserFixRef.current || manualOverrideRef.current) return;
           if (res.status === 503) {
             sessionStorage.setItem('safeher_google_geo_503', '1');
           } else if (res.ok) {
@@ -250,7 +266,8 @@ export const useGeolocation = (enabled: boolean = true) => {
         maximumAge: highAccuracy ? 0 : 30000,
       };
       const handleSuccess = (position: GeolocationPosition) => {
-        if (cancelled) return;
+        if (cancelled || manualOverrideRef.current) return;
+        hasBrowserFixRef.current = true;
         setLocation({
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -266,7 +283,7 @@ export const useGeolocation = (enabled: boolean = true) => {
         });
       };
       const onErr = (error: GeolocationPositionError) => {
-        if (cancelled) return;
+        if (cancelled || manualOverrideRef.current) return;
         if (
           highAccuracy &&
           !usedNetworkFallback &&
@@ -276,11 +293,16 @@ export const useGeolocation = (enabled: boolean = true) => {
           startWatch(false);
           return;
         }
+        // Never overwrite an already-acquired real browser GPS fix with approximate IP data
+        if (hasBrowserFixRef.current && error.code !== error.PERMISSION_DENIED) {
+          return;
+        }
         let errorMsg = 'Failed to retrieve location.';
         let denied = false;
         switch (error.code) {
           case error.PERMISSION_DENIED:
             denied = true;
+            hasBrowserFixRef.current = false;
             errorMsg =
               'Location permission denied. Allow location access in browser site settings.';
             break;
@@ -290,13 +312,13 @@ export const useGeolocation = (enabled: boolean = true) => {
             break;
           case error.TIMEOUT:
             errorMsg =
-              'Browser location timed out. Check Windows Location Services or try Google Geolocation fallback.';
+              'Browser location timed out. Check Windows Location Services or try Allow Live GPS again.';
             break;
         }
         void tryGoogleFallback(errorMsg, denied);
       };
 
-      navigator.geolocation.getCurrentPosition(handleSuccess, onErr, options);
+      // Single continuous watchPosition avoids parallel getCurrentPosition/watchPosition error races
       watchId = navigator.geolocation.watchPosition(handleSuccess, onErr, options);
     };
 

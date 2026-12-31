@@ -3,7 +3,7 @@
  * Enforces honest age/accuracy/stale display and 410 Gone expired/revoked state.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Clock, Loader2, MessageSquare, Navigation, Phone, Shield } from 'lucide-react';
+import { AlertTriangle, Clock, Loader2, MessageSquare, Navigation, Phone, RefreshCw, Shield } from 'lucide-react';
 import { API_BASE_URL, parseUtcDate } from '../../config/api';
 import { LiveTrackingMap, TrailPoint } from './LiveTrackingMap';
 
@@ -52,7 +52,7 @@ export const SharedLocationPage: React.FC<SharedLocationPageProps> = ({ token })
 
   useEffect(() => {
     loadShared();
-    const poll = setInterval(loadShared, 10000);
+    const poll = setInterval(loadShared, 5000);
     return () => clearInterval(poll);
   }, [loadShared]);
 
@@ -107,12 +107,24 @@ export const SharedLocationPage: React.FC<SharedLocationPageProps> = ({ token })
               <p className="text-slate-400 text-[11px]">{data.status_notice}</p>
             </div>
           </div>
-          {data.expires_at && (
-            <span className="inline-flex items-center gap-1 text-slate-300">
-              <Clock className="w-3.5 h-3.5" />
-              Expires {parseUtcDate(data.expires_at).toLocaleTimeString()}
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {data.accuracy_m != null && (
+              <span className="text-slate-300">±{Math.round(data.accuracy_m)}m</span>
+            )}
+            {data.expires_at && (
+              <span className="inline-flex items-center gap-1 text-slate-300">
+                <Clock className="w-3.5 h-3.5" />
+                Expires {parseUtcDate(data.expires_at).toLocaleTimeString()}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void loadShared()}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" /> Refresh
+            </button>
+          </div>
         </div>
       </div>
 
