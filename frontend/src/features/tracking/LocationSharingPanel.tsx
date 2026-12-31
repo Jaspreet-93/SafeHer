@@ -12,6 +12,7 @@ import {
 import { API_BASE_URL, buildWhatsAppUrl, parseUtcDate } from '../../config/api';
 import { useAuth } from '../../contexts/AuthContext';
 import { useGeolocation } from '../../hooks/useGeolocation';
+import { ShareQRCode } from './ShareQRCode';
 
 interface ShareSummary {
   id: string;
@@ -342,6 +343,12 @@ export const LocationSharingPanel: React.FC = () => {
                   {copiedKey === 'msg' ? 'Message Copied!' : 'Copy Message + Link'}
                 </button>
               </div>
+              <ShareQRCode
+                url={createdUrl}
+                label="Scan to open this live location share"
+                defaultOpen={true}
+                dark={true}
+              />
               <p className="text-[11px] text-slate-400">
                 WhatsApp opens with your message &amp; link pre-filled — tap Send inside WhatsApp to deliver.
               </p>

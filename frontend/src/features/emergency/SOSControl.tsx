@@ -21,6 +21,7 @@ import { useOfflineOutbox } from '../../hooks/useOfflineOutbox';
 import { useLocationTracker } from '../../hooks/useLocationTracker';
 import { API_BASE_URL, buildWhatsAppUrl } from '../../config/api';
 import { DeliveryReceiptsModal, NotificationReceipt } from './DeliveryReceiptsModal';
+import { ShareQRCode } from '../tracking/ShareQRCode';
 
 export const SOSControl: React.FC = () => {
   const { token, isAuthenticated } = useAuth();
@@ -484,6 +485,10 @@ export const SOSControl: React.FC = () => {
                   <MessageCircle className="w-4 h-4" />
                   <span>Send SOS on WhatsApp (tap Send inside WhatsApp)</span>
                 </a>
+                <ShareQRCode
+                  url={trackingUrl}
+                  label="Scan to open live SOS tracking on phone"
+                />
               </div>
             )}
           </div>
