@@ -1,499 +1,229 @@
-# SafeHer 🛡️
+# SafeHer
 
-**A Privacy-First Road & Travel Safety Platform for Girls and Women**  
-*Helping girls and women travel safely on roads with one-tap SOS & `112`, live trip check-ins, revocable location sharing, nearby police/hospital discovery, route comparisons, and anonymous road-hazard reporting.*
+**A Privacy-First Road & Travel Safety Platform for Girls and Women**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+Helping girls and women travel safely on roads with one-tap SOS & **`112`**, real-time GPS tracking with explicit permission controls, revocable live location sharing with custom messages, WhatsApp & email emergency alerts, trip check-ins, nearby police/hospital discovery, route comparisons, and anonymous road-hazard reporting.
+
 [![Python: 3.10 | 3.12](https://img.shields.io/badge/Python-3.10%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React: 18.3](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript: 5.6](https://img.shields.io/badge/TypeScript-5.6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![PostgreSQL: 16 + PostGIS](https://img.shields.io/badge/PostgreSQL-16%20%2B%20PostGIS-336791?logo=postgresql&logoColor=white)](https://postgis.net)
-[![Redis: 7](https://img.shields.io/badge/Redis-7.0-DC382D?logo=redis&logoColor=white)](https://redis.io)
 [![Tailwind CSS: 3.4](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
+[![PostgreSQL: 16 + PostGIS](https://img.shields.io/badge/PostgreSQL-16%20%2B%20PostGIS-336791?logo=postgresql&logoColor=white)](https://postgis.net)
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-1. [Project Vision & Identity](#1-project-vision--identity)
-2. [The Three Product Pillars](#2-the-three-product-pillars)
-3. [Non-Negotiable Safety & Privacy Principles](#3-non-negotiable-safety--privacy-principles)
-4. [Technology Stack & Rationale](#4-technology-stack--rationale)
-5. [System Architecture & Execution Flowcharts](#5-system-architecture--execution-flowcharts)
-   - [5.1. High-Level System Architecture](#51-high-level-system-architecture)
-   - [5.2. Smart SOS & Incident Lifecycle Flow](#52-smart-sos--incident-lifecycle-flow)
-   - [5.3. Journey Guardian & Safety Timer Engine](#53-journey-guardian--safety-timer-engine)
-   - [5.4. Consent-First Location Sharing & Revocation](#54-consent-first-location-sharing--revocation)
-   - [5.5. Community Reporting & Spatial Fuzzing Pipeline](#55-community-reporting--spatial-fuzzing-pipeline)
-6. [Monorepo Directory Structure](#6-monorepo-directory-structure)
-7. [Complete Commands & Execution Guide](#7-complete-commands--execution-guide)
-   - [7.1. Prerequisites](#71-prerequisites)
-   - [7.2. Docker Compose (Recommended)](#72-docker-compose-recommended)
-   - [7.3. Native Local Execution (Windows, Linux, macOS)](#73-native-local-execution-windows-linux-macos)
-   - [7.4. Testing & Verification Commands](#74-testing--verification-commands)
-   - [7.5. Automated GitHub Push Workflow](#75-automated-github-push-workflow)
-8. [India-Specific Regulatory & Operational Compliance](#8-india-specific-regulatory--operational-compliance)
-9. [Phased Delivery Roadmap](#9-phased-delivery-roadmap)
-10. [Security & Abuse Reporting](#10-security--abuse-reporting)
+1. [Core Safety Principles](#1-core-safety-principles)
+2. [Feature Status (Honest Overview)](#2-feature-status-honest-overview)
+3. [Emergency SOS & Live Tracking Flow](#3-emergency-sos--live-tracking-flow)
+4. [Tech Stack](#4-tech-stack)
+5. [Project Structure](#5-project-structure)
+6. [Quick Start (Local & Docker)](#6-quick-start-local--docker)
+7. [Environment Configuration](#7-environment-configuration)
+8. [Testing, Linting & Build Commands](#8-testing-linting--build-commands)
+9. [Security & Privacy Notes](#9-security--privacy-notes)
+10. [Additional Documentation](#10-additional-documentation)
 
 ---
 
-## 1. Project Vision & Identity
+## 1. Core Safety Principles
 
-**SafeHer** is a production-grade, full-stack safety platform built to operate reliably under extreme real-world constraints: spotty cellular connectivity, battery conservation limits, and high-stress panic conditions. 
+Every feature in SafeHer follows strict, non-negotiable rules:
 
-Unlike classroom demos or commercial ad-tech tracking apps, SafeHer treats personal location and emergency telemetry as **sacrosanct, sensitive personal data**. It bridges the gap between individual rapid assistance, community-driven civic vigilance, and institutional duty-of-care.
-
----
-
-## 2. The Three Product Pillars
-
-SafeHer unifies three logically isolated product experiences on a single, hardened core:
-
-```
-                                  ┌───────────────────────────────┐
-                                  │      SafeHer Unified Core     │
-                                  └───────────────┬───────────────┘
-                     ┌────────────────────────────┼────────────────────────────┐
-                     ▼                            ▼                            ▼
-       ┌───────────────────────────┐┌───────────────────────────┐┌───────────────────────────┐
-       │     SafeHer Personal      ││     SafeHer Community     ││   SafeHer Organization    │
-       ├───────────────────────────┤├───────────────────────────┤├───────────────────────────┤
-       │ • One-Thumb Smart SOS     ││ • Hazard & Road Reports   ││ • Multi-Tenant RBAC       │
-       │ • Journey Guardian        ││ • Spatial Fuzzing (100m+) ││ • PostgreSQL RLS Security │
-       │ • Server-Side Safe Timers ││ • Pseudonymous Reporting  ││ • Emergency Escalations   │
-       │ • Ephemeral Live Location ││ • Civic Moderation Queue  ││ • Aggregate Analytics (k≥5)│
-       │ • 112 ERSS Direct Dial    ││ • Municipal GIS Feeds     ││ • Zero Secret Tracking    │
-       └───────────────────────────┘└───────────────────────────┘└───────────────────────────┘
-```
-
-1. **SafeHer Personal:** Geared toward college students, working women, and solo travelers. Features instant SOS dispatch, trusted contact management, client-side offline outboxes, and server-side safety timers that persist even if the phone powers down.
-2. **SafeHer Community:** Enables citizens to report poorly lit walkways, damaged infrastructure, transit hazards, or harassment spots. Automatically strips reporter identities and applies spatial fuzzing to protect victims from retaliatory stalking.
-3. **SafeHer Organization:** Designed for universities, enterprise campuses, and NGOs. Provides safety coordinators with emergency dispatch tools and aggregate-only analytics ($k \ge 5$) while strictly prohibiting stealth background tracking of employees or students.
+- **SOS never depends on AI or a single channel** — SMS, email, WhatsApp, and direct `112` calling operate independently.
+- **One-tap `112` everywhere** — India's national emergency number (`tel:112`) stays visible on mobile, tablet, and desktop. SafeHer never claims direct police or 112 auto-dispatch.
+- **Honest delivery statuses** — `queued`, `accepted`/`sent`, `delivered`, `failed`, and `[MOCK]` are explicitly distinguished. Acceptance by an API or SMTP server is never shown as confirmed inbox delivery.
+- **Explicit, revocable, time-limited location sharing** — Zero hidden tracking. Share tokens are stored as SHA-256 hashes, expire automatically, support immediate **Stop Sharing / Stop All**, and log viewer access.
+- **Honest location precision** — Browser GPS (`±Xm`), network fixes, approximate IP fallbacks, and stale coordinates are clearly labeled. Approximate or old locations are never presented as live GPS.
+- **Essential safety is never paywalled** — SOS, `112`, trusted contacts, and live location sharing remain free.
+- **Zero monetization of safety data** — Location and emergency records are never sold or shared for advertising.
 
 ---
 
-## 3. Non-Negotiable Safety & Privacy Principles
+## 2. Feature Status (Honest Overview)
 
-Every line of code and architectural decision in SafeHer adheres to four foundational rules:
-
-1. **Consent-First:** Telemetry and live location coordinates are accessible **only** with explicit, revocable, and time-bounded authorization. An organization coordinator or contact cannot view your location without active, user-initiated consent.
-2. **Fail Loudly, Never Silently:** If an SMS gateway drops, push fails, or cell data is lost, SafeHer **never** presents a false "Sent" state. The UI displays exact delivery receipts and instantly triggers hardware telephony fallbacks (native 112 calling and SMS composer pre-filled with GPS coordinates).
-3. **Zero Monetization of Safety Data:** We strictly **never monetize, sell, or broker location data, journey routes, or incident history** for advertising or third-party profiling. Essential emergency SOS features are permanently free and never paywalled.
-4. **Data Minimization:** Raw high-frequency GPS points are ephemeral (stored temporarily in Redis during active sessions) and systematically coarsened or purged from PostgreSQL via scheduled retention jobs.
-
----
-
-## 4. Technology Stack & Rationale
-
-| Layer | Technology | Version | Architectural Rationale |
-| :--- | :--- | :--- | :--- |
-| **Frontend Framework** | **React** + **TypeScript** | 18.3 / 5.6 | Strict type-safety matching backend Pydantic models; shared logic foundation for upcoming React Native mobile app. |
-| **Bundler & Tooling** | **Vite** | 5.4 | Sub-second Hot Module Replacement (HMR) and optimized ES module bundling for fast load times on 3G/4G networks. |
-| **UI & Design Tokens** | **Tailwind CSS** | 3.4 | Mobile-first utility design system with semantic emergency tokens (WCAG 2.2 AA contrast compliance). |
-| **Data Fetching** | **TanStack React Query** | 5.59 | Automatic caching, background refetching, and query synchronization with offline outbox queues. |
-| **Mapping Engine** | **Leaflet** + **OpenStreetMap** | 1.9 | Open-source, zero-licensing cost mapping and raster tile rendering with custom markers for emergency facilities. |
-| **Backend Framework** | **FastAPI** | 0.115+ | High-throughput asynchronous Python framework; native OpenAPI schema generation and request validation. |
-| **Data Validation** | **Pydantic v2** | 2.7+ | Ultra-fast C-compiled schema validation ensuring malformed payloads are rejected at the application perimeter. |
-| **ORM & Database** | **SQLAlchemy 2.0 (Async)** + **PostgreSQL 16** | 2.0 / 16.4 | Modern async database engine with strict ACID transactions, foreign keys, and enterprise reliability. |
-| **Spatial Engine** | **PostGIS** | 3.4 | High-performance spatial indexing (GiST, `ST_DWithin`, spatial joins) for sub-millisecond nearby facility lookups. |
-| **Cache & Task Broker** | **Redis** | 7.0 | Ephemeral session state, rate-limiting counters, pub/sub for live location feeds, and worker task queues. |
-| **Task Engine** | **Transactional Outbox + ARQ / Celery** | - | Prevents lost emergency alerts during network drops or worker crashes via two-phase outbox polling. |
-| **Containerization** | **Docker & Docker Compose** | 24+ | Single-command multi-service orchestration across development, staging, and production environments. |
+| Module | Feature | Status |
+| :--- | :--- | :--- |
+| **Auth & Accounts (M1)** | Argon2id hashing, rotating `httpOnly` refresh cookies + double-submit CSRF, email verify, phone OTP (5-attempt lockout), non-enumerating password reset, session revoke UI, hard account erasure | Implemented |
+| **Smart SOS (M2)** | 5s cancel countdown (StrictMode-safe), idempotency keys, offline IndexedDB outbox + native SMS fallback, nearest police station handoff card, **"I'm Safe"** & active cancel updates | Implemented |
+| **Trusted Contacts (M3)** | Priority ordering, consent/verification tokens, per-contact location permission (`none` / `journeys` / `always`), optional email alerts | Implemented |
+| **Live GPS & Tracking (M4)** | `watchPosition()` high-accuracy flow (`maximumAge: 0`), live permission state tracking (`Allow Live GPS`), SSE breadcrumb stream (`/location/stream`), Leaflet map, UTC-safe timestamps, **Share Live Location with custom message**, expiry (`15m`/`30m`/`1h`/`manual`), immediate revoke, access logs | Implemented |
+| **Trip Guardian & Safety Timer (M5–M6)** | Journey tracking, check-in reminders, missed check-in warnings (*warning signal, not proof of emergency*), safety countdown timers, background maintenance runner | Implemented |
+| **Transactional Emergency Email (M7)** | Provider-independent adapters (**SMTP**, **Resend**, **AWS SES v2** SigV4, **Mock**), mobile-first EN/HI/PA templates (`sos_alert`, `sos_safe_update`, `location_share`, auth, guardian), short `#REF` ID, IST timestamps, tap-to-call `tel:` links, idempotency, retries, suppression & HMAC bounce webhooks | Implemented *(needs provider credentials for real send)* |
+| **WhatsApp Integration** | One-tap client share (`https://wa.me/?text=...`) on **Active SOS** and **Live Location Sharing** (zero API key required; user taps Send) + backend **Meta WhatsApp Business Cloud API** adapter (`WHATSAPP_PROVIDER=meta_cloud`) routed via outbox with template support & loud failure handling | Implemented *(automated Cloud API is `[MOCK]` without Meta credentials)* |
+| **AI Safety Assistant & Automation (M8–M9)** | EN/HI/PA guidance (never delays SOS), user-authorized trigger/action automation rules with execution logs | Implemented *(LLM is `[MOCK]` without `LLM_API_KEY`)* |
+| **Incident Reporting (M10)** | Private incident reports, categories, optional location & evidence, access controls, deletion | Implemented |
+| **Nearby Emergency Services (M11)** | Verified DB places + live **OpenStreetMap Overpass API** fallback (no API key) for real police stations, hospitals & pharmacies, with source attribution | Implemented |
+| **Community Safety (M12)** | Moderated hazard reports, spatial fuzzing for sensitive categories, abuse reporting | Implemented |
+| **Route Intelligence & Analytics (M13–M14)** | Route comparison (`CorridorMockRoutingProvider` `[MOCK]` + optional `OsrmRoutingProvider`), journey anomaly heuristics, aggregate safety trends with `< 5` cohort suppression | Implemented |
+| **Org & Admin Dashboards (M15–M16)** | Multi-tenant RBAC, PostgreSQL RLS tenant context (`set_rls_org_context`), moderation queue, email monitoring panel, audit logs | Implemented |
+| **Responsive UI** | Mobile-first layouts across phones, tablets, laptops & desktops; responsive hamburger menu drawer (`< lg`), single-line desktop nav (`lg+`), always-visible `Call 112` | Implemented |
+| **SMS / Push / Payments / Google Geo** | Adapter interfaces with honest `[MOCK]` fallbacks in local dev | Ready — requires external keys |
 
 ---
 
-## 5. System Architecture & Execution Flowcharts
-
-### 5.1. High-Level System Architecture
+## 3. Emergency SOS & Live Tracking Flow
 
 ```mermaid
 flowchart TD
-    subgraph Clients["Client Layer"]
-        PWA["Web Client (React / Vite / PWA)"]
-        Mobile["Mobile Client (React Native / Expo)"]
-    end
-
-    subgraph Ingress["Ingress & Perimeter"]
-        WAF["Cloudflare WAF / SSL Termination"]
-        LB["Application Load Balancer / Nginx"]
-    end
-
-    subgraph BackendApp["SafeHer Backend (FastAPI Monolith)"]
-        API["FastAPI REST API v1"]
-        Security["Security & RBAC Middleware"]
-        Outbox["Transactional Outbox Engine"]
-        WS["Live Location Streaming Engine"]
-    end
-
-    subgraph DataStore["Data & Persistence Layer"]
-        Postgres[("PostgreSQL 16 + PostGIS\n(Relational & Spatial Core)")]
-        RedisStore[("Redis 7\n(Ephemeral Geo, Cache, Rate Limits)")]
-    end
-
-    subgraph Workers["Background Asynchronous Workers"]
-        NotifyWorker["Notification Worker (SMS, Push, Email)"]
-        TimerWorker["Safety Timer & Escalation Engine"]
-        RetentionWorker["Data Coarsening & Purge Worker"]
-    end
-
-    subgraph ExternalGateways["External Provider Adapters"]
-        SMS["SMS Gateway (DLT India / Mock)"]
-        Push["Push Gateway (FCM / APNs / Mock)"]
-        MapsAPI["OpenStreetMap / Overpass / Mock"]
-        PaymentAPI["Razorpay Payments / Mock"]
-    end
-
-    Clients --> WAF
-    WAF --> LB
-    LB --> API
-    LB --> WS
-
-    API --> Security
-    Security --> Postgres
-    Security --> RedisStore
-    API --> Outbox
-    Outbox --> Postgres
-
-    NotifyWorker --> RedisStore
-    NotifyWorker --> Postgres
-    TimerWorker --> RedisStore
-    RetentionWorker --> Postgres
-
-    NotifyWorker --> SMS
-    NotifyWorker --> Push
-    API --> MapsAPI
-    API --> PaymentAPI
+    A([User taps TRIGGER SOS]) --> B[Capture latest GPS fix & accuracy]
+    B --> C{5s Grace Countdown}
+    C -- Cancel --> D([Cancelled — zero external alerts sent])
+    C -- Timer ends --> E{Internet available?}
+    E -- Offline --> F[Queue locally + show NOT SENT banner + 112 / SMS composer]
+    E -- Online --> G[POST /api/v1/incidents/sos + Idempotency Key]
+    G --> H[Atomic DB write: incident + independent SMS / WhatsApp outbox rows]
+    H --> I[Email trusted contacts + configured Safety Officer / Admins]
+    H --> J[Continuous watchPosition pings → SSE live tracking map]
+    J --> K[Contacts open /track?incident=...&token=... or WhatsApp link]
+    K --> L([User taps 'I Am Safe' → safe-update email + stop tracking])
 ```
 
 ---
 
-### 5.2. Smart SOS & Incident Lifecycle Flow
+## 4. Tech Stack
 
-```mermaid
-flowchart TD
-    StartSOS([User Triggers SOS]) --> GPS[Capture High-Accuracy GPS]
-    GPS --> GraceCountdown{Grace Window\n5-10s Countdown}
-    
-    GraceCountdown -- User Taps Cancel --> Cancelled([Incident Aborted - No SMS Sent])
-    
-    GraceCountdown -- Timer Expires --> CheckNet{Active Internet\nConnection?}
-    
-    CheckNet -- Offline --> OfflineOutbox[Queue in IndexedDB Offline Outbox]
-    OfflineOutbox --> ShowFailUI[Display NOT SENT Banner]
-    ShowFailUI --> Native112[Launch Native 112 Phone Dialer & SMS Fallback]
-    
-    CheckNet -- Online --> PostAPI[POST /api/v1/incidents with Idempotency Key]
-    PostAPI --> ACIDTx[Atomic DB Transaction:\n1. Insert Incident\n2. Insert Outbox Notifications]
-    
-    ACIDTx --> WorkerPoll[Notification Worker Dispatches via SMS Gateway]
-    WorkerPoll --> DLRWait{Delivery\nReceipt Received?}
-    
-    DLRWait -- Yes --> UpdateDelivered[Mark Status: DELIVERED]
-    DLRWait -- No / Timeout --> FallbackChannel[Trigger Secondary Gateway / Email / Push]
-    
-    UpdateDelivered --> ContactAck{Contact Clicks\nSecure Link?}
-    ContactAck -- Yes --> AckState([Incident ACKNOWLEDGED])
-    ContactAck -- Timeout --> EscalateTrigger([Auto-Escalate to Tier-2 / Org Coordinator])
-```
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, TypeScript 5.6, Vite 5.4, Tailwind CSS 3.4, Leaflet 1.9 + OpenStreetMap, Lucide Icons, ESLint 9, Vitest 2 |
+| **Backend** | Python 3.10+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (async), Alembic, Argon2id, HTTPX, Ruff, Pytest |
+| **Database & Infra** | PostgreSQL 16 + PostGIS (production / Docker) or SQLite + `aiosqlite` (lightweight local dev), Redis 7, GitHub Actions CI |
+| **Messaging & Maps** | SMTP / Resend / AWS SES v2, Meta WhatsApp Business Cloud API, WhatsApp `wa.me` share, OpenStreetMap Overpass API, optional OSRM / Google Geolocation proxy |
 
 ---
 
-### 5.3. Journey Guardian & Safety Timer Engine
+## 5. Project Structure
 
-```mermaid
-flowchart TD
-    UserStart([User Starts Journey or Safety Timer]) --> SetETA[Define Destination & Estimated Duration]
-    SetETA --> ServerTimer[Schedule Server-Side Timer in Redis / DB]
-    
-    ServerTimer --> PhoneStatus{Phone Closes or\nLoses Battery?}
-    PhoneStatus -- Yes --> ServerPersist[Server Continues Countdown Autonomously]
-    PhoneStatus -- No --> ClientTrack[Client Emits Periodic Geo Checkpoints]
-    
-    ServerPersist --> CheckinPrompt[Send 'Are you safe?' Push Prompt]
-    ClientTrack --> CheckinPrompt
-    
-    CheckinPrompt --> UserConfirm{User Enters Safe PIN\nwithin 3 minutes?}
-    
-    UserConfirm -- Yes --> JourneySafe([Journey Completed - Timers Destroyed])
-    UserConfirm -- No Response --> EscalationEngine[Trigger Missed Check-in Escalation]
-    
-    EscalationEngine --> NotifyContacts[Alert Trusted Contacts with Last Known Coords]
-```
-
----
-
-### 5.4. Consent-First Location Sharing & Revocation
-
-```mermaid
-flowchart TD
-    Sharer([User Initiates Live Share]) --> SelectScope[Select Contact & Set Duration e.g., 1 Hour]
-    SelectScope --> GenToken[Generate Cryptographic 256-bit URL Token]
-    GenToken --> StoreHash[Store Token HASH in DB with Expiry Timestamp]
-    
-    StoreHash --> ViewerVisits[Recipient Opens Share Link]
-    ViewerVisits --> ValidateToken{Token Valid,\nNot Expired,\nNot Revoked?}
-    
-    ValidateToken -- Invalid / Expired --> Return404[HTTP 404 / 410: Access Expired]
-    ValidateToken -- Valid --> StreamCoords[Stream Real-Time Marker via WebSocket]
-    
-    Sharer -- Taps 'Stop Sharing' --> RevokeAction[Atomic DB Revoke: Set revoked_at = NOW]
-    RevokeAction --> TerminateWS[Terminate Active WebSockets Immediately]
-    TerminateWS --> Return404
-```
-
----
-
-### 5.5. Community Reporting & Spatial Fuzzing Pipeline
-
-```mermaid
-flowchart TD
-    Citizen([Citizen Submits Hazard Report]) --> FormInput[Select Category: Broken Lighting / Harassment / Hazard]
-    FormInput --> AttachPhoto[Attach Photo: Metadata & EXIF Stripped Automatically]
-    
-    AttachPhoto --> SensitiveCheck{Is Category\nSensitive / Harassment?}
-    
-    SensitiveCheck -- Yes --> ApplyFuzz[Apply Differential Privacy Fuzzing:\nPerturb Coordinates by 100-300m Radius]
-    SensitiveCheck -- No --> KeepCoords[Retain Exact Coordinate for Municipal Repair]
-    
-    ApplyFuzz --> ModQueue[Enqueue in Moderation Queue with Pseudonymized ID]
-    KeepCoords --> ModQueue
-    
-    ModQueue --> ModeratorAction{Human Reviewer\nApproval}
-    ModeratorAction -- Rejected --> DropReport([Report Discarded])
-    ModeratorAction -- Verified --> PublishPublic[Publish to Public Safety Map\n(Reporter Identity Permanently Hidden)]
-```
-
----
-
-## 6. Monorepo Directory Structure
-
-```
-safeher/
-├── .github/
-│   └── workflows/
-│       ├── ci.yml                 # Automated Ruff lint, TypeScript check, unit tests
-│       └── security-scan.yml      # Vulnerability & secret scanning
-├── docs/
-│   ├── ARCHITECTURE.md            # In-depth architectural specifications & ERD
-│   ├── THREAT_MODEL.md            # STRIDE threat model & anti-coercion analysis
-│   ├── DECISIONS.md               # Architecture Decision Records (ADR 001 - 005)
-│   ├── BACKLOG.md                 # Post-MVP enhancement tracking
-│   ├── KNOWN_LIMITATIONS.md       # Operating reality documentation
-│   └── COMPLIANCE.md              # DPDPA 2023 & CERT-In compliance checklist
+```text
+SafeHer/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                # FastAPI factory, lifespan, CORS, middleware
-│   │   ├── core/                  # Config, JSON logging, security, errors, database
-│   │   ├── api/v1/                # Versioned routes (/health, /auth, /incidents)
-│   │   ├── models/                # SQLAlchemy 2.0 ORM models
-│   │   ├── schemas/               # Pydantic v2 input/output schemas
-│   │   ├── services/              # Domain business logic
-│   │   ├── repositories/          # Isolated data access layer
-│   │   ├── integrations/          # Provider adapters (SMS, Push, Maps, Payments)
-│   │   └── workers/               # Outbox processors & escalation schedulers
-│   ├── tests/                     # Unit, integration, and security test suites
-│   ├── Dockerfile                 # Python 3.12-slim production container
-│   ├── pyproject.toml             # Ruff and Pytest configurations
-│   └── requirements.txt           # Python dependencies
+│   │   ├── api/v1/routes/         # auth, incidents, location, location_shares, places, routes, guardian, assistant, community, org, admin, health
+│   │   ├── core/                  # config, database, cookies/CSRF, security, errors, logging
+│   │   ├── integrations/          # email (SMTP/Resend/SES/Mock), whatsapp (Meta Cloud/Mock), sms, places (Overpass), routing, llm
+│   │   ├── models/                # SQLAlchemy ORM models
+│   │   ├── schemas/               # Pydantic v2 schemas
+│   │   └── services/              # SOS, outbox, location, location_share, email_service, email_templates, maintenance
+│   ├── migrations/versions/       # Alembic migrations 0001 → 0010
+│   └── tests/                     # Unit & integration test suites
 ├── frontend/
-│   ├── src/
-│   │   ├── components/            # Layout, AppHeader, EmergencyFooter, UI primitives
-│   │   ├── pages/                 # HomePage, SOSView, JourneysView, SettingsView
-│   │   ├── features/              # Modular domain features (auth, emergency, contacts)
-│   │   ├── hooks/                 # Custom React hooks (useGeolocation, useOfflineOutbox)
-│   │   ├── types/                 # TypeScript type definitions
-│   │   ├── styles/                # Tailwind CSS design system tokens
-│   │   └── App.tsx                # Primary application component
-│   ├── public/                    # PWA icons and web manifest
-│   ├── Dockerfile                 # Multi-stage Node builder & Nginx container
-│   ├── package.json               # Node dependencies and scripts
-│   ├── tailwind.config.js         # Semantic color and typography tokens
-│   └── vite.config.ts             # Vite bundler configuration
-├── .env.example                   # Master environment configuration template
-├── .gitignore                     # Strict Git exclusion list
-├── CHANGELOG.md                   # Conventional changelog
-├── docker-compose.yml             # Local multi-service orchestrator
-└── README.md                      # Primary project documentation
+│   └── src/
+│       ├── components/layout/     # Responsive AppHeader (mobile/tablet drawer + desktop nav + Call 112), EmergencyFooter
+│       ├── config/api.ts          # API base URL, HTML escaping, parseUtcDate, buildWhatsAppUrl
+│       ├── contexts/AuthContext.tsx
+│       ├── features/              # emergency, tracking, guardian, places, routes, assistant, community, reports, organization, admin, auth
+│       ├── hooks/                 # useGeolocation (permissions + watchPosition), useLocationTracker, useOfflineOutbox
+│       └── pages/                 # HomePage, AuthPage, ProfilePage, ContactVerifyPage, EmergencyAckPage
+├── docs/
+│   ├── EMAIL_DELIVERABILITY.md    # SPF / DKIM / DMARC & provider setup
+│   ├── WHATSAPP_SETUP.md          # Meta WhatsApp Business Cloud API & 24h template policy
+│   └── ARCHITECTURE.md            # Detailed architecture notes
+├── docker-compose.yml
+└── README.md
 ```
 
 ---
 
-## 7. Complete Commands & Execution Guide
+## 6. Quick Start (Local & Docker)
 
-### 7.1. Prerequisites
+### Option A: Native Local Run (Windows / macOS / Linux)
 
-Before running SafeHer, verify the following runtimes are installed on your workstation:
-- **Node.js:** `v20.x` or `v22.x` (check with `node --version`)
-- **Python:** `3.10+` or `3.12` (check with `python --version`)
-- **Git:** `2.40+` (check with `git --version`)
-- **Docker & Docker Compose** *(Optional for containerized run)*: (check with `docker compose version`)
-
----
-
-### 7.2. Docker Compose (Recommended)
-
-To run the entire ecosystem (FastAPI, React Frontend, PostgreSQL 16 with PostGIS, and Redis 7) in isolated containers:
-
+#### 1. Clone the repository
 ```bash
-# 1. Clone the repository
-git clone https://github.com/Jaspreet-93/safeher.git
-cd safeher
-
-# 2. Copy the environment configuration
-cp .env.example .env
-
-# 3. Build and launch all services in detached mode
-docker compose up --build -d
-
-# 4. View real-time container logs
-docker compose logs -f
-
-# 5. Check health status of all containers
-docker compose ps
-
-# 6. Stop and teardown containers (preserves database volumes)
-docker compose down
+git clone https://github.com/Jaspreet-93/SafeHer.git
+cd SafeHer
 ```
 
-- **Frontend Application:** [http://localhost:5173](http://localhost:5173)
-- **Backend Interactive Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
-- **API Health Check Endpoint:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health)
-
----
-
-### 7.3. Native Local Execution (Windows, Linux, macOS)
-
-If running directly on the host machine without Docker:
-
-#### Step A: Backend Setup
-
+#### 2. Backend (FastAPI)
 ```bash
-# Navigate to the backend directory
 cd backend
-
-# Create a virtual environment
 python -m venv .venv
-
-# Activate the virtual environment
-# Windows (PowerShell):
+# Windows PowerShell:
 .venv\Scripts\Activate.ps1
 # Linux / macOS:
-source .venv/bin/activate
+# source .venv/bin/activate
 
-# Install dependencies
 pip install -r requirements.txt
-
-# Run the backend development server
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-#### Step B: Frontend Setup
-
+#### 3. Frontend (React + Vite)
 ```bash
-# Navigate to the frontend directory in a separate terminal
+# In a second terminal:
 cd frontend
-
-# Install dependencies
 npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
 
-# Start the Vite development server
-npm run dev
+- **App URL:** `http://127.0.0.1:5173/` *(keep `FRONTEND_BASE_URL=http://127.0.0.1:5173` in `backend/.env` if another local service uses `localhost:5173`)*
+- **Swagger API Docs:** `http://127.0.0.1:8000/docs`
+- **Health & Integration Modes:** `http://127.0.0.1:8000/api/v1/health`
+
+### Option B: Docker Compose (PostgreSQL + PostGIS + Redis)
+```bash
+cp .env.example .env
+docker compose up --build -d
+docker compose ps
 ```
 
 ---
 
-### 7.4. Testing & Verification Commands
+## 7. Environment Configuration
 
-SafeHer enforces zero-defect quality gates. Run these commands prior to committing any code:
+Create `backend/.env` (never commit `.env` files or secrets — already gitignored). Key variables:
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | PostgreSQL async URL | Use `sqlite+aiosqlite:///./safeher_dev.db` for lightweight local dev |
+| `FRONTEND_BASE_URL` | `http://localhost:5173` | Base URL used in tracking, verification, and location-share links |
+| `EMAIL_PROVIDER` | `mock` | `mock` \| `smtp` \| `resend` \| `ses` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | — | SMTP credentials (e.g. Gmail App Password with `smtp.gmail.com:587` TLS) |
+| `EMAIL_FROM_ADDRESS`, `EMAIL_FROM_NAME` | — | Sender identity for transactional safety alerts |
+| `SAFETY_OFFICER_EMAIL` | — | Optional Safety Officer email notified on activated SOS, **I'm Safe**, and opted-in shares |
+| `WHATSAPP_PROVIDER` | `mock` | `mock` \| `meta_cloud` |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | — | Meta WhatsApp Business Cloud API credentials (backend-only) |
+| `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG` | — | Pre-approved Meta utility template for outside 24h window |
+| `ENABLE_GUARDIAN_SCHEDULER` | `false` | Set `true` to run background Journey Guardian / Timer maintenance loop |
+| `GOOGLE_GEOLOCATION_API_KEY` | — | Optional server-side Google Geolocation API fallback |
+| `LLM_PROVIDER`, `LLM_API_KEY` | `mock` | Optional LLM provider for AI Safety Assistant |
+
+See [docs/EMAIL_DELIVERABILITY.md](docs/EMAIL_DELIVERABILITY.md) and [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md) for provider-specific setup details.
+
+---
+
+## 8. Testing, Linting & Build Commands
 
 ```bash
-# --- Backend Quality Gates ---
-cd backend
+# Backend lint & tests (from repo root)
+python -m ruff check backend/
+python -m pytest backend/tests/ -v
 
-# 1. Run Ruff Linter & Check formatting
-python -m ruff check .
-python -m ruff format --check .
-
-# 2. Automatically fix formatting and trivial lint issues
-python -m ruff check --fix .
-python -m ruff format .
-
-# 3. Run all unit and integration tests with Pytest
-python -m pytest -v
-
-# --- Frontend Quality Gates ---
-cd ../frontend
-
-# 1. Run TypeScript type-checker & Vite production build
+# Frontend lint, unit tests & production build
+cd frontend
+npm run lint -- --max-warnings 0
+npx vitest run
 npm run build
 ```
 
 ---
 
-### 7.5. Automated GitHub Push Workflow
+## 9. Security & Privacy Notes
 
-To push incremental changes to the SafeHer GitHub repository:
-
-```bash
-# Check modified files
-git status
-
-# Stage all changes
-git add .
-
-# Create a conventional commit
-git commit -m "feat(module): description of completed work"
-
-# Push to the main branch
-git push origin main
-```
+- Passwords hashed with **Argon2id**; share tokens and auth tokens stored hashed (**SHA-256**).
+- Refresh tokens use **`httpOnly` cookies** paired with double-submit **`X-CSRF-Token`**.
+- CORS strictly restricted via `ALLOWED_ORIGINS`; all HTML emails and Leaflet popups are XSS-escaped; external `<img>` tracking pixels are never used.
+- Designed with India's **Digital Personal Data Protection Act, 2023 (DPDPA)** principles in mind (explicit consent, data minimization, hard account erasure). *Note: This codebase does not constitute legal certification or compliance advice.*
+- **Never commit secrets, API keys, `.env` files, or local `*.db` files.**
+- For security or anti-stalking vulnerabilities, do **not** open a public issue — contact the repository maintainer privately.
 
 ---
 
-## 8. India-Specific Regulatory & Operational Compliance
+## 10. Additional Documentation
 
-1. **DLT Transactional SMS Mandate:**
-   - Under TRAI regulations, transactional SMS messages in India must be dispatched through registered Principal Entities with approved Header IDs and DLT-registered message templates.
-   - SafeHer encapsulates SMS logic behind an abstract `SmsProvider` with a fully functional `MOCK` implementation for local development and unit tests.
-2. **National ERSS 112 Direct Dial:**
-   - SafeHer places the official **112 emergency telephone action** in high-contrast positions across all interfaces. In panic conditions or when cellular data fails, the app directly invokes the native device dialer via `tel:112`.
-3. **DPDPA 2023 (Digital Personal Data Protection Act):**
-   - Implements explicit, itemized consent records before collecting telemetry.
-   - Restricts data processing strictly to safety purposes (purpose limitation).
-   - Provides users with full self-serve data erasure workflows.
-4. **CERT-In Direction Alignment:**
-   - Generates structured, NTP-synchronized JSON logs with unique request correlation IDs (`X-Request-ID`) to support forensic auditability without logging PII or auth credentials.
-
----
-
-## 9. Phased Delivery Roadmap
-
-```
- Phase 0  ──►  Phase 1  ──►  Phase 2  ──►  Phase 3  ──►  Phase 4  ──►  Phase 5  (MVP)
-Foundations    Auth & RBAC   SOS & Outbox   Real SMS/Push   PostGIS Maps   Journeys & Timers
- [COMPLETE]     [PLANNED]     [PLANNED]      [PLANNED]      [PLANNED]        [PLANNED]
-
-                                    ▼
- Phase 6  ──►  Phase 7  ──►  Phase 8  ──►  Phase 9  ──►  Phase 10 ──►  Phase 11
-Community      Payments      Org Dashboards   AI Safety      React Native    Hardening &
-Reporting     (Razorpay)       & Multi-Tenancy  Assistant     Mobile App       Launch
-```
-
-- **Phase 0 (Foundations - CURRENT):** Monorepo architecture, Docker Compose, CI workflows, Threat Model, and foundational health diagnostics.
-- **Phase 1 (Auth & Profiles):** Argon2id authentication, rotating refresh tokens, RBAC skeleton, and consent records.
-- **Phase 2 (Contacts & SOS Core):** Transactional outbox, client-side offline outbox, idempotency keys, and state machine test suites.
-- **Phase 3 (Real Integrations):** DLT SMS gateway, push notifications, and acknowledgement links.
-- **Phase 4 (Location Sharing & Nearby Facilities):** Ephemeral tracking links and PostGIS OpenStreetMap facility spatial index.
-- **Phase 5 (Journey Guardian & Safety Timers - MVP MILESTONE):** Adaptive check-ins and server-side countdown timers.
-
----
-
-## 10. Security & Abuse Reporting
-
-SafeHer considers unauthorized location tracking, stalking, and domestic abuse to be critical security vulnerabilities. If you discover a security flaw or an abuse vector that could compromise a user's safety:
-
-- **Do NOT file a public issue on GitHub.**
-- Email the security team directly at: `security@safeher.internal` (or repository owner).
-- Reports are acknowledged within 12 hours with priority remediation SLAs.
+- [docs/WHATSAPP_SETUP.md](docs/WHATSAPP_SETUP.md) — Meta WhatsApp Business Cloud API configuration & policies
+- [docs/EMAIL_DELIVERABILITY.md](docs/EMAIL_DELIVERABILITY.md) — SPF, DKIM, DMARC & transactional email setup
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — System architecture specifications
+- [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) — Threat model & anti-coercion analysis
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Honest operational limitations
